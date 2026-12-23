@@ -159,7 +159,23 @@ async function setupMR() {
       btn(6, () => $('skin').textContent, tap('skin')), btn(7, 'New case', tap('new')), btn(8, 'Exit MR', () => xr.exit(), { color: '#7a2f2f' })] });
     panel.mesh.position.y = -0.365; panel.mesh.visible = false;
     screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);
-    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => [], () => [screen]);
+    // C-arm handles: ring = orbit and wig-wag, bar = slide the whole C-arm. The last hand to grab is the one in control
+    const handle = (mode, radius, worldPos, grab) => ({
+      id: `carm-${mode}`, radius, worldPos, grab: pose => grab(pose.pos),
+      move: pose => { if (carm.grab?.mode === mode) carm.dragTo(pose.pos); },
+      release: () => { if (carm.grab?.mode === mode) carm.release(); },
+      highlight: on => carm.highlight(mode, on),
+    });
+    const handles = [handle('ring', 0.26, out => carm.ringWorld(out), p => carm.grabRing(p)), handle('bar', 0.16, out => carm.barWorld(out), p => carm.grabBar(p))];
+    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => handles, () => [screen]);
+    // left stick = fine C-arm control, full push 10 degrees per second. One movement at a time.
+    // Up lifts the detector; right swings it to the foot (his right when he stands lateral to the leg)
+    app.stick = dt => {
+      const s = xr.controllers.find(c => c.source?.handedness === 'left'), ax = s?.source.gamepad?.axes;
+      if (!ax || ax.length < 4 || s.moving || carm.grab) return;
+      const k = Math.abs(ax[2]) > Math.abs(ax[3]) ? 'wig' : 'orbit', v = k === 'wig' ? -ax[2] : ax[3];
+      if (Math.abs(v) > 0.2) carm.set({ [k]: carm.state[k] + v * 10 * dt });
+    };
     // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes
     const home = new THREE.Vector3(-0.6, 0, 0.45);
     xr.setHome(home, Math.atan2(home.x, home.z + 0.07));
@@ -176,6 +192,7 @@ async function setupMR() {
     };
     xr.onEnd = () => { // put the page view back
       show(false); controls.enabled = true;
+      carm.release(); for (const k in cs) cs[k].set(carm.state[k]); // page sliders follow the C-arm
       rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
       cam.position.copy(page.pos); cam.quaternion.copy(page.quat); cam.fov = 45; cam.zoom = 1; fit();
     };
@@ -192,7 +209,7 @@ renderer.setAnimationLoop(t => {
   if (drilling) app.drillBy(12 * dt);
   if (app.live) app.shoot();
   carm.update(dt); drr.tick();
-  if (renderer.xr.isPresenting) app.xr.update(dt); else controls.update();
+  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); } else controls.update();
   renderer.render(scene, cam);
 });
 carm.set({ orbit: 90 }); cs.orbit.set(90); app.newCase(); app.ready = true;

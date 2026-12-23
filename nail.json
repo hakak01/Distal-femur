@@ -1,0 +1,15 @@
+{
+  "_note": "PLACEHOLDER numbers, not a real product. Measure your own nail with a ruler and change them here only.",
+  "name": "Generic antegrade femoral nail",
+  "diameterMm": 10,
+  "boreMm": 4.5,
+  "bowRadiusMm": 1500,
+  "tipAboveJointMm": 45,
+  "holesFromTipMm": [20, 40],
+  "holeDiameterMm": 5.4,
+  "drillMm": 4.2,
+  "screwMm": 4.9,
+  "screwStepMm": 5,
+  "assistMm": 1.0,
+  "maxRotationDeg": 12
+}

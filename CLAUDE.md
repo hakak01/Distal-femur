@@ -1,0 +1,30 @@
+# Distal Locking Trainer
+Owner: orthopaedic surgeon, no programming background. Simple English, replies under 6 lines. Tell him exactly what to tap.
+Status is in PROGRESS.md. The plan is in SPEC.md: read ONLY the section of the current phase (`grep -n "^## " SPEC.md`, then that line range).
+
+# Token rules
+- Do one step per session, then stop so he can test. No extra features, no refactoring.
+- Read only the files the step needs. Use grep and line ranges. Never print whole files.
+- Never read lib/, assets/, .glb, .gz or tools/build_assets.py.
+- Small edits only. For more than about 60 changed lines, give a 3-line plan and wait for OK.
+- Do not start sub-agents. Do not take screenshots unless he reports a visual fault.
+- Check with `node tools/test_nail.mjs` and `node --check` only; he tests on the phone or Quest.
+- At the end: update PROGRESS.md (max 30 lines), commit, push to main, say "Pushed. Safe to /clear."
+
+# Do not change (tested)
+js/nail.js, js/drill.js, js/drr.js, tools/test_nail.mjs, assets/. If one must change, say why first.
+
+# Frame
+Limb: mm, +x patient left, +y anterior, +z inferior; origin = joint line between the condyles. Right leg, so lateral = -x.
+World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (scale 0.001, no rotation).
+
+# File map
+- nail.json: all nail, drill and screw sizes. The only place to change them.
+- index.html, js/main.js: phone/laptop page; `window.app` holds nail, task, carm, drr, shoot(), newCase(rot), drillBy(mm).
+- js/nail.js: buildNail, holeView (roundness %), circleHint, scoreLine. Pure maths.
+- js/drill.js: DrillTask: aim(tip, dir), advance(mm) -> {load, event}, locked, placeScrew(), metal().
+- js/drr.js: X-ray from the CT; setNail(nail), shoot(screen, geom, metal, info), canvases.AP / .LAT.
+- js/carm.js: C-arm model and movements; set({orbit, wig, tilt, up, head, med}), projection(), mag.
+- js/assets.js: loadAssets, makeHU.
+- Copied from hakak01/hip-fracture-vr, NOT connected yet: js/xr.js (enter/exit, controllers, place on table), js/panel.js (in-headset buttons), js/calib.js (rod-tip calibration), js/audio.js (drill sound), js/room.js.
+- tools/build_assets.py: rebuilds assets/ct (already done).

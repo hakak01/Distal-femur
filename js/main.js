@@ -15,13 +15,15 @@ const { meta, nailCfg, gltf, volume } = await loadAssets().catch(e => { $('statu
 const hu = makeHU(volume, meta.volume);
 
 // ---------- scene (metres; the limb group holds the mm patient frame) ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); // alpha: the real room shows through in MR
+renderer.xr.enabled = true;
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 $('view3d').append(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b262d);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x44505a, 2.2));
 const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(-1, 2, 1); scene.add(sun);
 const cam = new THREE.PerspectiveCamera(45, 1, 0.01, 20);
+const rig = new THREE.Group(); rig.add(cam); scene.add(rig); // moves the user in MR
 const limb = new THREE.Group(); limb.scale.setScalar(0.001); limb.position.set(0, TABLE + 0.1, 0); scene.add(limb);
 limb.add(gltf.scene); limb.updateMatrixWorld(true);
 const boneMat = new THREE.MeshStandardMaterial({ color: 0xead9b8, roughness: 0.6, transparent: true, opacity: 0.55 });
@@ -120,14 +122,52 @@ app.drillBy = mm => {
   return r;
 };
 
+// ---------- headset (MR) ----------
+async function setupMR() {
+  const say = m => { app.msg = m; status(); };
+  $('mr').onclick = () => say('MR is still loading. Tap again in a few seconds.');
+  try {
+    const { XRSystem, arSupported } = await import('./xr.js');
+    const { Panel } = await import('./panel.js');
+    if (!await arSupported()) { $('mr').onclick = () => say('MR is not available here. Open this page in the Quest browser.'); return; }
+    const panel = app.panel = new Panel({ width: 0.4, height: 0.12, items: [
+      { type: 'button', x: 15, y: 20, w: 175, h: 80, label: 'Skin', active: () => skinMat.visible, onPress: () => { skinMat.visible = !skinMat.visible; } },
+      { type: 'button', x: 210, y: 20, w: 175, h: 80, label: 'Exit MR', color: '#7a2f2f', onPress: () => xr.exit() }] });
+    panel.mesh.visible = false; scene.add(panel.mesh);
+    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel]);
+    // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes
+    const home = new THREE.Vector3(-0.6, 0, 0.45);
+    xr.setHome(home, Math.atan2(home.x, home.z + 0.07));
+    const show = on => { // on = in the headset
+      carm.c.visible = carm.support.visible = panel.mesh.visible = on;
+      skinMat.visible = !on; scene.background = on ? null : pageBackground;
+    };
+    const pageBackground = scene.background, page = {};
+    xr.onStart = () => {
+      page.pos = cam.position.clone(); page.quat = cam.quaternion.clone();
+      controls.enabled = false; show(true); xr.goHome();
+      panel.mesh.position.set(0.16, 1.2, 0.26); panel.mesh.lookAt(home.x, 1.5, home.z); panel.mesh.scale.setScalar(1); panel.draw();
+    };
+    xr.onEnd = () => { // put the page view back
+      show(false); controls.enabled = true;
+      rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+      cam.position.copy(page.pos); cam.quaternion.copy(page.quat); cam.fov = 45; cam.zoom = 1; fit();
+    };
+    $('mr').onclick = () => { if (!xr.session) xr.enter('immersive-ar').catch(e => say(`MR did not start: ${e.message}`)); };
+  } catch (e) { $('mr').onclick = () => say(`MR could not load: ${e.message}`); }
+}
+
 // ---------- loop ----------
-const fit = () => { const b = $('view3d'); renderer.setSize(b.clientWidth, b.clientHeight); cam.aspect = b.clientWidth / b.clientHeight; cam.updateProjectionMatrix(); };
+const fit = () => { if (renderer.xr.isPresenting) return; const b = $('view3d'); renderer.setSize(b.clientWidth, b.clientHeight); cam.aspect = b.clientWidth / b.clientHeight; cam.updateProjectionMatrix(); };
 addEventListener('resize', fit); fit();
 let last = 0;
 renderer.setAnimationLoop(t => {
-  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t;
   if (drilling) app.drillBy(12 * dt);
   if (app.live) app.shoot();
-  carm.update(dt); drr.tick(); controls.update(); renderer.render(scene, cam);
+  carm.update(dt); drr.tick();
+  if (renderer.xr.isPresenting) app.xr.update(dt); else controls.update();
+  renderer.render(scene, cam);
 });
 carm.set({ orbit: 90 }); cs.orbit.set(90); app.newCase(); app.ready = true;
+setupMR();

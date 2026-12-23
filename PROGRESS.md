@@ -1,10 +1,12 @@
 # PROGRESS
 ## Done
 - Phase 1 core: data, X-ray, nail, drill scoring, phone page. Tested in desktop Chrome (not yet on a phone or Quest).
-- Phase 2a: "Enter MR" button on the page; in the headset a small panel with Skin and Exit MR (js/main.js `setupMR`). C-arm shown and skin hidden in MR. Not yet tested on a Quest.
+- Phase 2a: "Enter MR" button on the page; in the headset see js/main.js `setupMR`. C-arm shown and skin hidden in MR. Not yet tested on a Quest.
+- Phase 2b: X-ray monitor in the headset (`app.monitor`: screen + button strip `app.panel`), moved with grip. Not yet tested on a Quest.
+- Skin button (page and headset): off, faint, solid.
 
 ## Current step
-Phase 2b, after he confirms 2a works on the Quest. (2b: add its buttons to the same panel, `app.panel`.)
+Phase 2c, after he confirms 2a and 2b work on the Quest.
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

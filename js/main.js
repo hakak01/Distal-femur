@@ -29,6 +29,14 @@ limb.add(gltf.scene); limb.updateMatrixWorld(true);
 const boneMat = new THREE.MeshStandardMaterial({ color: 0xead9b8, roughness: 0.6, transparent: true, opacity: 0.55 });
 const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4a088, transparent: true, opacity: 0.18, depthWrite: false });
 gltf.scene.traverse(o => { if (o.isMesh) { o.geometry.computeVertexNormals(); o.material = o.name === 'skin' ? skinMat : boneMat; if (o.name === 'skin') o.renderOrder = 2; } });
+const SKIN = { off: 0, faint: 0.18, solid: 1 };
+function setSkin(k) {
+  app.skin = k; skinMat.visible = k !== 'off'; skinMat.opacity = SKIN[k];
+  skinMat.transparent = k !== 'solid'; skinMat.depthWrite = k === 'solid'; skinMat.side = k === 'solid' ? THREE.DoubleSide : THREE.FrontSide;
+  skinMat.needsUpdate = true; $('skin').textContent = `Skin: ${k}`;
+}
+$('skin').onclick = () => setSkin({ off: 'faint', faint: 'solid', solid: 'off' }[app.skin]);
+setSkin('faint');
 const toMM = v => v.clone().applyMatrix4(limb.matrixWorld.clone().invert());
 const steel = new THREE.MeshStandardMaterial({ color: 0xaab4bc, roughness: 0.3, metalness: 0.7 });
 const metalGroup = new THREE.Group(), nailGroup = new THREE.Group(); limb.add(metalGroup, nailGroup);
@@ -59,7 +67,8 @@ app.shoot = () => {
     { cyl: app.task.metal().map(c => ({ ...c, a: new THREE.Vector3(...c.a), b: new THREE.Vector3(...c.b) })), box: [] },
     { label: carm.viewName(), angles: carm.angleText(), count: app.shots, seconds: app.seconds });
 };
-drr.onImage = view => { app.view = view; $('xray').getContext('2d').drawImage(drr.canvases[view], 0, 0); status(); };
+const xrayTex = new THREE.CanvasTexture($('xray')); xrayTex.colorSpace = THREE.SRGBColorSpace; xrayTex.anisotropy = 4; // headset monitor
+drr.onImage = view => { app.view = view; $('xray').getContext('2d').drawImage(drr.canvases[view], 0, 0); xrayTex.needsUpdate = true; status(); };
 
 // ---------- case ----------
 app.newCase = (rot = (Math.random() * 2 - 1) * nailCfg.maxRotationDeg) => {
@@ -85,6 +94,14 @@ function status() {
   const v = app.hints && app.view === 'LAT' ? app.lastView.map((h, i) => `Hole ${i + 1}: ${h.roundness.toFixed(0)}% round. ${circleHint(h)}`).join('\n') : '';
   const s = app.task.screws.map(x => `Screw ${x.hole + 1}: ${x.length} mm, ${x.score.text}`).join('\n');
   $('status').textContent = [app.msg, v, s, `Shots ${app.shots}, drill attempts ${app.task.attempts}, time ${Math.round((performance.now() - app.t0) / 1000)} s`].filter(Boolean).join('\n');
+  if (app.panel && renderer.xr.isPresenting) app.panel.draw();
+}
+/** one short hint line for the headset panel */
+function shortHint(i) {
+  const h = app.hints && app.view === 'LAT' && app.lastView[i];
+  if (!h) return '';
+  const a = Math.abs(h.alongDeg), b = Math.abs(h.aroundDeg);
+  return `Hole ${i + 1}: ${h.roundness.toFixed(0)}% round, ${h.roundness >= 95 ? 'perfect circle' : a >= b ? `wig-wag ${a.toFixed(0)}°` : `orbit ${b.toFixed(0)}°`}`;
 }
 
 // ---------- controls ----------
@@ -130,23 +147,32 @@ async function setupMR() {
     const { XRSystem, arSupported } = await import('./xr.js');
     const { Panel } = await import('./panel.js');
     if (!await arSupported()) { $('mr').onclick = () => say('MR is not available here. Open this page in the Quest browser.'); return; }
-    const panel = app.panel = new Panel({ width: 0.4, height: 0.12, items: [
-      { type: 'button', x: 15, y: 20, w: 175, h: 80, label: 'Skin', active: () => skinMat.visible, onPress: () => { skinMat.visible = !skinMat.visible; } },
-      { type: 'button', x: 210, y: 20, w: 175, h: 80, label: 'Exit MR', color: '#7a2f2f', onPress: () => xr.exit() }] });
-    panel.mesh.visible = false; scene.add(panel.mesh);
-    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel]);
+    // X-ray monitor with its button strip; grip on either one moves both
+    const monitor = app.monitor = new THREE.Group(); monitor.visible = false; scene.add(monitor);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: xrayTex, toneMapped: false }));
+    const btn = (n, label, onPress, more) => ({ type: 'button', x: 10 + (n % 3) * 130, y: 76 + Math.floor(n / 3) * 76, w: 120, h: 66, size: 22, label, onPress, ...more });
+    const tap = id => () => $(id).click(); // same action as the page button
+    const panel = app.panel = new Panel({ width: 0.4, height: 0.31, items: [
+      ...[0, 1].map(i => ({ type: 'label', x: 14, y: 10 + i * 30, w: 372, h: 28, size: 21, label: () => shortHint(i) })),
+      btn(0, 'X-ray', tap('shoot'), { color: '#2f6fb3' }), btn(1, 'Live', tap('live'), { active: () => app.live }), btn(2, () => $('mag').textContent, tap('mag')),
+      btn(3, 'AP', tap('ap')), btn(4, 'Lateral', tap('lat')), btn(5, 'Hints', tap('hints'), { active: () => app.hints }),
+      btn(6, () => $('skin').textContent, tap('skin')), btn(7, 'New case', tap('new')), btn(8, 'Exit MR', () => xr.exit(), { color: '#7a2f2f' })] });
+    panel.mesh.position.y = -0.365; panel.mesh.visible = false;
+    screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);
+    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => [], () => [screen]);
     // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes
     const home = new THREE.Vector3(-0.6, 0, 0.45);
     xr.setHome(home, Math.atan2(home.x, home.z + 0.07));
     const show = on => { // on = in the headset
-      carm.c.visible = carm.support.visible = panel.mesh.visible = on;
-      skinMat.visible = !on; scene.background = on ? null : pageBackground;
+      carm.c.visible = carm.support.visible = monitor.visible = panel.mesh.visible = on;
+      if (on) page.skin = app.skin;
+      setSkin(on ? 'off' : page.skin); scene.background = on ? null : pageBackground;
     };
     const pageBackground = scene.background, page = {};
     xr.onStart = () => {
       page.pos = cam.position.clone(); page.quat = cam.quaternion.clone();
       controls.enabled = false; show(true); xr.goHome();
-      panel.mesh.position.set(0.16, 1.2, 0.26); panel.mesh.lookAt(home.x, 1.5, home.z); panel.mesh.scale.setScalar(1); panel.draw();
+      monitor.position.set(0.2, 1.5, 0.3); monitor.lookAt(home.x, 1.5, home.z); monitor.scale.setScalar(1); panel.draw();
     };
     xr.onEnd = () => { // put the page view back
       show(false); controls.enabled = true;

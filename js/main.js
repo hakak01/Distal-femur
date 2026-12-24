@@ -184,6 +184,7 @@ async function setupMR() {
     const { Panel } = await import('./panel.js');
     const { RodCalib } = await import('./calib.js');
     const { Block } = await import('./block.js');
+    const hand = new (await import('./steady.js')).Steady();
     const sounds = new (await import('./audio.js')).Sounds();
     if (!await arSupported()) { $('mr').onclick = () => say('MR is not available here. Open this page in the Quest browser.'); return; }
     // X-ray monitor with its button strip; grip on either one moves both
@@ -205,9 +206,11 @@ async function setupMR() {
       btn(13, () => `Fit: ${blk()?.name() ?? ''}`, () => blk().nextAxis(), { size: 17 }),
       btn(14, () => blk()?.side(-1) ?? '', () => blk().nudge(-1), { size: 14, w: 57 }), btn(14, () => blk()?.side(1) ?? '', () => blk().nudge(1), { size: 14, x: 333, w: 57 }),
       { type: 'label', x: 14, y: 452, w: 372, h: 28, size: 21, label: () => app.bend ? 'Drill bending. Straighten the rod' : cal()?.msg ?? '', get color() { return app.bend ? '#ff6b5e' : null; } },
-      { type: 'label', x: 14, y: 482, w: 372, h: 28, size: 21, label: () => app.err }] });
+      { type: 'label', x: 14, y: 482, w: 372, h: 28, size: 21, label: () => app.touch || app.err, get color() { return app.touch?.startsWith('ON') ? '#5fe08a' : null; } }] });
     panel.mesh.position.y = -0.468; panel.mesh.visible = false;
     screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);
+    const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ color: 0x2ecc71, toneMapped: false })); // green edge round the X-ray = tip on bone
+    frame.position.z = -0.003; frame.visible = false; monitor.add(frame);
     // C-arm handles: ring = orbit and wig-wag, bar = slide the whole C-arm. The last hand to grab is the one in control
     const handle = (mode, radius, worldPos, grab) => ({
       id: `carm-${mode}`, radius, worldPos, grab: pose => grab(pose.pos),
@@ -254,26 +257,34 @@ async function setupMR() {
       if (out) { motor = false; app.task.advance(-999); drawMetal(); tell('Drill pulled out'); } // press the trigger again for a new hole
       else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
     };
-    // the virtual drill follows the calibrated rod until it is locked in bone; then the push of the rod along that line sets the depth
+    // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip stays planted (js/steady.js) and only the angle follows.
+    // Once drilling, the push of the rod along the line, from where the motor started, sets the depth
     app.follow = dt => {
       const s = xr.calib.right(), dir = s && xr.calib.loadDir(s), task = app.task; target = 0;
       if (!dir || !s.grip.visible) return; // not calibrated, or tracking lost: the drill stays where it was
-      const w = xr.calib.tipWorld(s), at = toMM(w), tip = at.toArray();
-      const aim = V.norm(toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(at).toArray());
-      const push = L => V.dot(V.sub(tip, L.p), L.d) - L.first; // mm of rod past the near cortex
+      const w = xr.calib.tipWorld(s), at = toMM(w), busy = xr.calib.uses(s);
+      hand.smooth(at.toArray(), V.norm(toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(at).toArray()), dt);
+      const { tip, dir: aim } = hand;
       if (!task.locked && !(motor && task.depth > 0)) {
-        task.aim(tip, aim);
-        const near = motor && task.trace(V.add(tip, task.dir, -60), task.dir); // from outside, so a tip already deep still starts at the near cortex
-        if (near && push(near) > 0) task.line = near;
+        const before = hand.held;
+        task.aim(busy ? tip : hand.touch(task), aim);
+        if (busy) hand.held = null;
+        else if (hand.held && hand.held !== before) { xr.pulse(s, 0.8, 80); sounds.click(); wait = 0.2; } // the tip has just touched bone
         placeDrill(task.tip, task.dir);
-        drillMesh.visible = !xr.calib.uses(s); // hidden while calibrating or tuning: it would cover the yellow line
+        drillMesh.visible = !busy; // hidden while calibrating or tuning: it would cover the yellow line
       }
+      const h = hand.held;
+      if (h && motor) h.start ??= tip; else if (h && !task.locked) h.start = null;
+      if (h && task.locked) h.used = true; // old hole: show its result, not "on bone", until the tip is lifted
+      const text = busy || task.depth > 0 || h?.used ? '' : h ? 'ON BONE. Hold trigger to drill' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
+      frame.visible = !!h;
+      if (text !== app.touch) { app.touch = text; panel.draw(); }
       // rod off the drilled line by over 3 mm or 5 degrees: no advance until it is back
-      const L = motor && task.depth > 0 && task.line, off = L && V.sub(tip, L.p), k = app.bend ? 0.8 : 1; // k: stops the text flickering at the limit
+      const off = h?.start && V.sub(tip, h.start), L = motor && task.depth > 0 && off && task.line, k = app.bend ? 0.8 : 1; // k: stops the text flickering at the limit
       const bend = !!L && (V.len(V.add(off, L.d, -V.dot(off, L.d))) > 3 * k || V.dot(aim, L.d) < Math.cos(5 * k * Math.PI / 180));
       if (bend !== !!app.bend) { app.bend = bend; status(); }
       if (bend) return;
-      const mm = motor && task.line ? Math.min(12 * dt, push(task.line) - task.depth) : 0;
+      const mm = motor && off && task.line ? Math.min(12 * dt, V.dot(off, task.line.d) - task.depth) : 0;
       if (mm <= 0) return;
       const { event: e, load: hard } = app.drillBy(mm), d = task.done;
       target = d?.result === 'blocked' ? 1 : hard; // steel on steel

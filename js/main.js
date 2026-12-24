@@ -211,14 +211,15 @@ async function setupMR() {
     screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);
     const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ color: 0x2ecc71, toneMapped: false })); // green edge round the X-ray = tip on bone
     frame.position.z = -0.003; frame.visible = false; monitor.add(frame);
-    // C-arm handles: ring = orbit and wig-wag, bar = slide the whole C-arm. The last hand to grab is the one in control
+    // C-arm handles: ring (detector) and tube = orbit and wig-wag, bar = slide the whole C-arm. The last hand to grab is the one in control
     const handle = (mode, radius, worldPos, grab) => ({
       id: `carm-${mode}`, radius, worldPos, grab: pose => grab(pose.pos),
       move: pose => { if (carm.grab?.mode === mode) carm.dragTo(pose.pos); },
       release: () => { if (carm.grab?.mode === mode) carm.release(); },
       highlight: on => carm.highlight(mode, on),
     });
-    const handles = [handle('ring', 0.26, out => carm.ringWorld(out), p => carm.grabRing(p)), handle('bar', 0.16, out => carm.barWorld(out), p => carm.grabBar(p))];
+    const handles = [handle('ring', 0.26, out => carm.ringWorld(out), p => carm.grabRing(p)),
+      handle('tube', 0.24, out => carm.ringWorld(out, 'tube'), p => carm.grabRing(p, 'tube')), handle('bar', 0.16, out => carm.barWorld(out), p => carm.grabBar(p))];
     const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => handles, () => [screen]);
     xr.calib = new RodCalib(xr); xr.calib.onChange = status;
     // the block face = plane x -26 mm, centre y 19, z -75. The rig (he and the real room) moves, not the limb: the C-arm and X-ray need an unrotated limb
@@ -241,7 +242,7 @@ async function setupMR() {
     // Right trigger = drill motor (a press that starts on a panel button does not count). Right A = screw, B = pull out; left X = X-ray, Y = Lateral
     let motor = false, target = 0, load = 0, wait = 0; const was = {}; // target = load now, load = smoothed, wait = s until the next buzz
     const drillHand = s => s === xr.calib.right() && !!xr.calib.loadDir(s);
-    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0); // then this hand cannot grab the C-arm or the monitor
+    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0 || s.near?.id === 'carm-tube'); // then this hand cannot grab the C-arm or the monitor
     const tell = m => { app.msg = xr.calib.msg = m; status(); };
     app.buttons = () => {
       const pressed = (hand, i) => { // true once per press

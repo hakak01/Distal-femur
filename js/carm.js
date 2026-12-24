@@ -36,6 +36,7 @@ export class CArm {
     const grey = new THREE.MeshStandardMaterial({ color: 0x59636a, roughness: 0.5 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x1c2226, roughness: 0.4 });
     this.handleMat = new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.5 });
+    this.handleMatT = this.handleMat.clone(); // tube ring
     this.handleMat2 = new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.5 });
 
     // the C itself, in a frame where +Y is the beam and +X is the back of the C
@@ -71,6 +72,10 @@ export class CArm {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(DET_R + 0.09, 0.012, 8, 48), this.handleMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = SID - SOD + 0.08;
+    // same ring on the X-ray tube: in the lateral position the tube is on the surgeon's side
+    const ringT = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.012, 8, 48), this.handleMatT);
+    ringT.rotation.x = Math.PI / 2;
+    ringT.position.y = -SOD - 0.05;
     const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.14), silver);
     bracket.position.set(0.06, C_R - 0.05, 0);
     const bracket2 = bracket.clone();
@@ -81,10 +86,11 @@ export class CArm {
     beam.position.y = -SOD + 0.15 + (SID - 0.2) / 2 - 0.02;
     this.beam = beam;
     beam.visible = false;
-    this.c.add(arc, cab, tube, tubeCap, coll, ii, rim, cap, face, ring, bracket, bracket2, beam);
+    this.c.add(arc, cab, tube, tubeCap, coll, ii, rim, cap, face, ring, ringT, bracket, bracket2, beam);
     this.c.matrixAutoUpdate = false;
     this.root.add(this.c);
     this.iiHandleLocal = new THREE.Vector3(0, SID - SOD + 0.08, 0);
+    this.tubeHandleLocal = new THREE.Vector3(0, -SOD - 0.05, 0);
 
     // support: sleeve, horizontal arm with a steering handle, column and wheeled base
     this.support = new THREE.Group();
@@ -264,11 +270,10 @@ export class CArm {
   }
 
   // ---------- hands-on control (VR) ----------
-  /** grab the ring on the image intensifier: the C rotates about the isocentre to follow the hand */
-  grabRing(handPos) {
+  /** grab the ring on the image intensifier ('ring') or on the X-ray tube ('tube'): the C turns about the isocentre to follow the hand */
+  grabRing(handPos, mode = 'ring') {
     const iso = this.iso();
-    const ring = this.iiHandleLocal.clone().applyMatrix4(this.c.matrix);
-    this.grab = { mode: 'ring', iso, offset: handPos.clone().sub(ring), v0: ring.sub(iso).normalize(), R0: this.rotation() };
+    this.grab = { mode, iso, offset: handPos.clone().sub(this.ringWorld(undefined, mode)) };
     this.anim = null;
   }
 
@@ -286,23 +291,27 @@ export class CArm {
       this.set({ up: g.s0.up + d.y, head: g.s0.head - d.z, med: g.s0.med + this.sideSign * d.x });
       return;
     }
-    const v1 = handPos.clone().sub(g.offset).sub(g.iso);
-    if (v1.lengthSq() < 1e-6) return;
-    const q = new THREE.Quaternion().setFromUnitVectors(g.v0, v1.normalize());
-    const R = new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(g.R0);
-    // back to the three angles: R = E * Ry(wig) Rx(tilt) Rz(-orbit) * E^T
-    const local = this.E.clone().transpose().multiply(R).multiply(this.E);
-    const e = new THREE.Euler().setFromRotationMatrix(local, 'YXZ');
-    this.set({ orbit: -e.z / D2R, tilt: e.x / D2R, wig: e.y / D2R });
+    const v = handPos.clone().sub(g.offset).sub(g.iso);
+    if (v.lengthSq() < 1e-6) return;
+    v.normalize().multiplyScalar(g.mode === 'tube' ? -1 : 1).applyMatrix4(this.E.clone().transpose()); // wanted beam direction
+    // beam = Ry(wig) Rx(tilt) (sin orbit, cos orbit, 0). Two clean movements, the third angle stays:
+    const { orbit, tilt, wig } = this.state, t = tilt * D2R, w = wig * D2R;
+    if (orbit < 45) { // near AP: roll and tilt
+      const x = v.x * Math.cos(w) - v.z * Math.sin(w), z = v.x * Math.sin(w) + v.z * Math.cos(w);
+      this.set({ orbit: Math.asin(Math.min(1, Math.max(-1, x))) / D2R, tilt: Math.atan2(z, v.y) / D2R });
+    } else { // near lateral: hand up/down = roll (orbit), hand to hip/foot = swing in the coronal plane (wig-wag)
+      const o = Math.acos(Math.min(1, Math.max(-1, v.y / Math.cos(t))));
+      this.set({ orbit: o / D2R, wig: (Math.atan2(-v.z, v.x) - Math.atan2(-Math.cos(o) * Math.sin(t), Math.sin(o))) / D2R });
+    }
   }
 
   release() { this.grab = null; }
 
-  ringWorld(out = new THREE.Vector3()) { return out.copy(this.iiHandleLocal).applyMatrix4(this.c.matrix); }
+  ringWorld(out = new THREE.Vector3(), mode = 'ring') { return out.copy(mode === 'tube' ? this.tubeHandleLocal : this.iiHandleLocal).applyMatrix4(this.c.matrix); }
   barWorld(out = new THREE.Vector3()) { return out.copy(this.barLocal).applyMatrix4(this.support.matrix); }
 
   highlight(which, on) {
-    (which === 'ring' ? this.handleMat : this.handleMat2).emissive.setHex(on ? 0x335533 : 0x000000);
+    ({ ring: this.handleMat, tube: this.handleMatT }[which] || this.handleMat2).emissive.setHex(on ? 0x335533 : 0x000000);
   }
 
   /** place the laser cross on whatever the central beam hits first */

@@ -14,13 +14,13 @@
 - Phase 3c (js/block.js): "Block" button, 3 touches with the rod tip (top corner hip end, top corner foot end, bottom corner foot end; 0.5 s each). "Fit" button picks a direction, the 2 small buttons move the leg 1 mm or 1 degree. Saved; a saved block shows "check" in a new session. Changed from SPEC: the rig moves, not the limb, so the limb stays unrotated and the C-arm and X-ray maths stay valid. Not yet tested on a Quest.
 - Phase 4a (js/main.js `app.buttons`, `app.follow`): right trigger = motor; depth follows the rod push along the locked line, max 12 mm/s. Right A = screw, B = pull out; left X = X-ray, Y = Lateral. Needs Tip and Axis. Then the right trigger no longer grabs the C-arm (`xr.keep`); the left hand still does. Short result on the bottom line of the panel. Checked by code only, not yet tested on a Quest.
 - Phase 4b (js/main.js `app.feel`): buzz and drill sound while the motor runs, stronger in hard bone; short pulse = locked, double = metal, long = far cortex. Not yet tested on a Quest.
-- Phase 4c (`app.follow`, `app.bend`): rod over 3 mm or 5° off the drilled line = red "Drill bending" on the panel, no advance until it is back. Not yet tested on a Quest.
-- Phase 4d (`trueError`): every result shows the true error in mm and degrees, on the page and on the last line of the panel. mm = furthest distance from the hole's centre line inside the nail.
+- Phase 4c (`app.follow`, `app.bend`): rod over 3 mm or 5° off the drilled line = red "Drill bending" on the panel, no advance until it is back. Phase 4d (`trueError`): every result shows the true error in mm and degrees, on the page and on the last line of the panel. mm = furthest distance from the hole's centre line inside the nail.
 - Steady hand (js/steady.js, his request): shake is smoothed; within 4 mm of bone the drill tip rests on it (buzz, click, green edge round the X-ray, "ON BONE" on the panel), it slides along the bone with the hand (he did not want it stuck); shake under 1 mm is ignored, a tilt alone does not move it; lift 8 mm to free it. Depth = push from where the motor started. Checked by code only, not yet tested on a Quest.
+- C-arm grab (his request, js/carm.js `grabRing`, `dragTo`): second blue ring on the X-ray tube, which is on his side in the lateral. Near lateral: hand up/down = roll (orbit), hand to hip/foot = swing in the coronal plane (wig-wag), tilt stays. Near AP: roll and tilt. The calibrated rod hand cannot grab the tube, the left hand can. Not yet tested on a Quest.
 
 ## Current step
-He tests the sliding tip first (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block (tip on bone within about 2 mm), drill with the right trigger, feel, sound, bending text, error line.
-Next: Phase 5, result card (SPEC.md).
+He tests the tube ring first: lateral, Live on, make both holes round. Then the sliding tip (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block, drill, feel, sound, bending text, error line.
+Next (his request, plan waits for his OK): white balls beside the leg to rotate and abduct/adduct it, copied from hip-fracture-vr js/handles.js. The `limb` group must then turn: fix `dir` in app.shoot, reset the turn on New case and Block. After that Phase 5, result card (SPEC.md).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

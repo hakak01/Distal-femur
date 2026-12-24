@@ -73,7 +73,7 @@ drr.onImage = view => { app.view = view; $('xray').getContext('2d').drawImage(dr
 // ---------- case ----------
 app.newCase = (rot = (Math.random() * 2 - 1) * nailCfg.maxRotationDeg) => {
   app.nail = buildNail(nailCfg, meta.canalCentreline, rot);
-  app.task = new DrillTask(app.nail, hu);
+  app.task = new DrillTask(app.nail, hu); app.err = '';
   app.shots = 0; app.seconds = 0; app.t0 = performance.now(); app.msg = 'New case. The nail has a hidden twist.\nFind the perfect circle, then drill.';
   drr.setNail(app.nail);
   nailGroup.clear();
@@ -126,7 +126,7 @@ function drawMetal() {
 
 function status() {
   const v = app.hints && app.view === 'LAT' ? app.lastView.map((h, i) => `Hole ${i + 1}: ${h.roundness.toFixed(0)}% round. ${circleHint(h)}`).join('\n') : '';
-  const s = app.task.screws.map(x => `Screw ${x.hole + 1}: ${x.length} mm, ${x.score.text}`).join('\n');
+  const s = app.task.screws.map(x => `Screw ${x.hole + 1}: ${x.length} mm, ${x.score.text} ${trueError(x.score)}.`).join('\n');
   $('status').textContent = [app.msg, v, s, `Shots ${app.shots}, drill attempts ${app.task.attempts}, time ${Math.round((performance.now() - app.t0) / 1000)} s`].filter(Boolean).join('\n');
   if (app.panel && renderer.xr.isPresenting) app.panel.draw();
 }
@@ -165,10 +165,12 @@ let drilling = false;
 $('hold').onpointerdown = () => { drilling = true; }; for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { drilling = false; });
 $('back').onclick = () => { app.task.advance(-999); aimFromSliders(); app.msg = 'Drill pulled out.'; status(); };
 $('screw').onclick = () => { const s = app.task.placeScrew(); app.msg = s ? `Locking screw placed, ${s.length} mm.` : 'Drill through a nail hole and both cortices first.'; drawMetal(); app.shoot(); status(); }; // the drill comes back when a drill slider moves
+/** true error of a finished hole, also when assistMm forgave it: furthest distance from the hole's centre line inside the nail, and angle */
+const trueError = d => Number.isFinite(d.off) ? `Error ${d.off.toFixed(1)} mm, ${d.angleDeg.toFixed(1)}°` : 'Error: not aimed at the nail';
 app.drillBy = mm => {
   const r = app.task.advance(mm); drawMetal();
-  if (r.event === 'locked') app.msg = 'Drill locked in bone.';
-  if (r.event === 'metal' || r.event === 'far-cortex') app.msg = `${app.task.done.text}${r.event === 'far-cortex' ? ` Screw length ${app.task.screwLength} mm.` : ''}`;
+  if (r.event === 'locked') { app.msg = 'Drill locked in bone.'; app.err = ''; }
+  if (r.event === 'metal' || r.event === 'far-cortex') app.msg = `${app.task.done.text} ${app.err = trueError(app.task.done)}.${r.event === 'far-cortex' ? ` Screw length ${app.task.screwLength} mm.` : ''}`;
   if (r.event) status();
   return r;
 };
@@ -182,6 +184,7 @@ async function setupMR() {
     const { Panel } = await import('./panel.js');
     const { RodCalib } = await import('./calib.js');
     const { Block } = await import('./block.js');
+    const sounds = new (await import('./audio.js')).Sounds();
     if (!await arSupported()) { $('mr').onclick = () => say('MR is not available here. Open this page in the Quest browser.'); return; }
     // X-ray monitor with its button strip; grip on either one moves both
     const monitor = app.monitor = new THREE.Group(); monitor.visible = false; scene.add(monitor);
@@ -190,7 +193,7 @@ async function setupMR() {
     const tap = id => () => $(id).click(); // same action as the page button
     const cal = () => app.xr?.calib; // rod calibration (made below, after the panel)
     const blk = () => cal()?.block;
-    const panel = app.panel = new Panel({ width: 0.4, height: 0.486, items: [
+    const panel = app.panel = new Panel({ width: 0.4, height: 0.516, items: [
       ...[0, 1].map(i => ({ type: 'label', x: 14, y: 10 + i * 30, w: 372, h: 28, size: 21, label: () => shortHint(i) })),
       btn(0, 'X-ray', tap('shoot'), { color: '#2f6fb3' }), btn(1, 'Live', tap('live'), { active: () => app.live }), btn(2, () => $('mag').textContent, tap('mag')),
       btn(3, 'AP', tap('ap')), btn(4, 'Lateral', tap('lat')), btn(5, 'Hints', tap('hints'), { active: () => app.hints }),
@@ -201,8 +204,9 @@ async function setupMR() {
       btn(12, () => `Block: ${blk()?.label() ?? ''}`, () => cal().arm('block'), { size: 17, active: () => (cal()?.armed || cal()?.cap?.kind) === 'block' }),
       btn(13, () => `Fit: ${blk()?.name() ?? ''}`, () => blk().nextAxis(), { size: 17 }),
       btn(14, () => blk()?.side(-1) ?? '', () => blk().nudge(-1), { size: 14, w: 57 }), btn(14, () => blk()?.side(1) ?? '', () => blk().nudge(1), { size: 14, x: 333, w: 57 }),
-      { type: 'label', x: 14, y: 452, w: 372, h: 28, size: 21, label: () => cal()?.msg ?? '' }] });
-    panel.mesh.position.y = -0.453; panel.mesh.visible = false;
+      { type: 'label', x: 14, y: 452, w: 372, h: 28, size: 21, label: () => app.bend ? 'Drill bending. Straighten the rod' : cal()?.msg ?? '', get color() { return app.bend ? '#ff6b5e' : null; } },
+      { type: 'label', x: 14, y: 482, w: 372, h: 28, size: 21, label: () => app.err }] });
+    panel.mesh.position.y = -0.468; panel.mesh.visible = false;
     screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);
     // C-arm handles: ring = orbit and wig-wag, bar = slide the whole C-arm. The last hand to grab is the one in control
     const handle = (mode, radius, worldPos, grab) => ({
@@ -232,7 +236,7 @@ async function setupMR() {
       if (Math.abs(v) > 0.2) carm.set({ [k]: carm.state[k] + v * 10 * dt });
     };
     // Right trigger = drill motor (a press that starts on a panel button does not count). Right A = screw, B = pull out; left X = X-ray, Y = Lateral
-    let motor = false; const was = {};
+    let motor = false, target = 0, load = 0, wait = 0; const was = {}; // target = load now, load = smoothed, wait = s until the next buzz
     const drillHand = s => s === xr.calib.right() && !!xr.calib.loadDir(s);
     xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0); // then this hand cannot grab the C-arm or the monitor
     const tell = m => { app.msg = xr.calib.msg = m; status(); };
@@ -252,23 +256,42 @@ async function setupMR() {
     };
     // the virtual drill follows the calibrated rod until it is locked in bone; then the push of the rod along that line sets the depth
     app.follow = dt => {
-      const s = xr.calib.right(), dir = s && xr.calib.loadDir(s), task = app.task;
+      const s = xr.calib.right(), dir = s && xr.calib.loadDir(s), task = app.task; target = 0;
       if (!dir || !s.grip.visible) return; // not calibrated, or tracking lost: the drill stays where it was
       const w = xr.calib.tipWorld(s), at = toMM(w), tip = at.toArray();
+      const aim = V.norm(toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(at).toArray());
       const push = L => V.dot(V.sub(tip, L.p), L.d) - L.first; // mm of rod past the near cortex
       if (!task.locked && !(motor && task.depth > 0)) {
-        task.aim(tip, toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(at).toArray());
+        task.aim(tip, aim);
         const near = motor && task.trace(V.add(tip, task.dir, -60), task.dir); // from outside, so a tip already deep still starts at the near cortex
         if (near && push(near) > 0) task.line = near;
         placeDrill(task.tip, task.dir);
         drillMesh.visible = !xr.calib.uses(s); // hidden while calibrating or tuning: it would cover the yellow line
       }
+      // rod off the drilled line by over 3 mm or 5 degrees: no advance until it is back
+      const L = motor && task.depth > 0 && task.line, off = L && V.sub(tip, L.p), k = app.bend ? 0.8 : 1; // k: stops the text flickering at the limit
+      const bend = !!L && (V.len(V.add(off, L.d, -V.dot(off, L.d))) > 3 * k || V.dot(aim, L.d) < Math.cos(5 * k * Math.PI / 180));
+      if (bend !== !!app.bend) { app.bend = bend; status(); }
+      if (bend) return;
       const mm = motor && task.line ? Math.min(12 * dt, push(task.line) - task.depth) : 0;
       if (mm <= 0) return;
-      const e = app.drillBy(mm).event, d = task.done;
+      const { event: e, load: hard } = app.drillBy(mm), d = task.done;
+      target = d?.result === 'blocked' ? 1 : hard; // steel on steel
+      if (e) { // locked = short sharp, metal = double strong, far cortex = one long
+        const ms = { locked: 50, metal: 120, 'far-cortex': 400 }[e];
+        xr.pulse(s, 1, ms); wait = ms / 1000 + 0.12;
+        if (e === 'metal') { setTimeout(() => xr.pulse(s, 1, ms), 220); wait = 0.46; }
+      }
       if (e === 'locked') tell('Drill locked in bone');
       else if (e) tell(d.result === 'through' || d.result === 'scraped' ? `${d.result === 'through' ? 'Through' : 'Scraped'} hole ${d.hole + 1}. A = screw ${task.screwLength} mm` : `${d.result === 'blocked' ? 'Hit' : 'Missed'} the nail. B = pull out`);
     };
+    /** drill sound and buzz while the motor runs; harder bone = stronger buzz, slower sound */
+    app.feel = dt => {
+      load += (target - load) * Math.min(1, dt * 12); wait -= dt;
+      sounds.drill(motor, load);
+      if (motor && wait <= 0) { xr.pulse(xr.calib.right(), 0.1 + 0.6 * load, 60); wait = 0.04; }
+    };
+    const stopMotor = () => { motor = false; app.bend = false; sounds.drill(false); };
     // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes
     const home = new THREE.Vector3(-0.6, 0, 0.45);
     xr.setHome(home, Math.atan2(home.x, home.z + 0.07));
@@ -279,6 +302,7 @@ async function setupMR() {
     };
     const pageBackground = scene.background, page = {};
     xr.onStart = () => {
+      renderer.xr.getSession().addEventListener('visibilitychange', stopMotor); // headset taken off or Quest menu open
       page.pos = cam.position.clone(); page.quat = cam.quaternion.clone();
       controls.enabled = false; show(true); xr.goHome();
       if (app.task.locked) { app.task.advance(-999); drawMetal(); } // pull out a drill left in bone on the page
@@ -286,13 +310,13 @@ async function setupMR() {
       xr.calib.block.restore(); panel.draw();
     };
     xr.onEnd = () => { // put the page view back
-      motor = false; show(false); controls.enabled = true;
+      stopMotor(); show(false); controls.enabled = true;
       if (!app.task.locked) aimFromSliders(); // the drill goes back to the page sliders
       carm.release(); for (const k in cs) cs[k].set(carm.state[k]); // page sliders follow the C-arm
       rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
       cam.position.copy(page.pos); cam.quaternion.copy(page.quat); cam.fov = 45; cam.zoom = 1; fit();
     };
-    $('mr').onclick = () => { if (!xr.session) xr.enter('immersive-ar').catch(e => say(`MR did not start: ${e.message}`)); };
+    $('mr').onclick = () => { sounds.unlock(); if (!xr.session) xr.enter('immersive-ar').catch(e => say(`MR did not start: ${e.message}`)); };
   } catch (e) { $('mr').onclick = () => say(`MR could not load: ${e.message}`); }
 }
 
@@ -305,7 +329,7 @@ renderer.setAnimationLoop(t => {
   if (drilling) app.drillBy(12 * dt);
   if (app.live) app.shoot();
   carm.update(dt); drr.tick();
-  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); app.buttons(); app.follow(dt); } else controls.update();
+  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); app.buttons(); app.follow(dt); app.feel(dt); } else controls.update();
   renderer.render(scene, cam);
 });
 carm.set({ orbit: 90 }); cs.orbit.set(90); app.newCase(); app.ready = true;

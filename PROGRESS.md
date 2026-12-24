@@ -14,10 +14,13 @@
 - Drill bit: spiral grooves and a sharp point in 3D (js/main.js `drillBit`) and now also on X-ray (js/drr.js `fluteChord`, owner approved). Checked by code only, not yet seen on a screen.
 - Phase 3c (js/block.js): "Block" button, 3 touches with the rod tip (top corner hip end, top corner foot end, bottom corner foot end; 0.5 s each). "Fit" button picks a direction, the 2 small buttons move the leg 1 mm or 1 degree. Saved; a saved block shows "check" in a new session. Changed from SPEC: the rig moves, not the limb, so the limb stays unrotated and the C-arm and X-ray maths stay valid. Not yet tested on a Quest.
 - Phase 4a (js/main.js `app.buttons`, `app.follow`): right trigger = motor; depth follows the rod push along the locked line, max 12 mm/s. Right A = screw, B = pull out; left X = X-ray, Y = Lateral. Needs Tip and Axis. Then the right trigger no longer grabs the C-arm (`xr.keep`); the left hand still does. Short result on the bottom line of the panel. Checked by code only, not yet tested on a Quest.
+- Phase 4b (js/main.js `app.feel`): buzz and drill sound while the motor runs, stronger in hard bone; short pulse = locked, double = metal, long = far cortex. Not yet tested on a Quest.
+- Phase 4c (`app.follow`, `app.bend`): rod over 3 mm or 5° off the drilled line = red "Drill bending" on the panel, no advance until it is back. Not yet tested on a Quest.
+- Phase 4d (`trueError`): every result shows the true error in mm and degrees, on the page and on the last line of the panel. mm = furthest distance from the hole's centre line inside the nail.
 
 ## Current step
-He tests on the Quest: Tip, Axis, Block (virtual tip on bone within about 2 mm), then drill with the right trigger, A, B, and left X, Y.
-Next: Phase 4b, buzz and drill sound (SPEC.md). Then 4c, 4d.
+He tests Phase 3 and 4 on the Quest: Tip, Axis, Block (tip on bone within about 2 mm), drill with the right trigger, feel, sound, bending text, error line.
+Next: Phase 5, result card (SPEC.md).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

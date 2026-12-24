@@ -13,10 +13,11 @@
 - Skin button (page and headset): off, faint, solid.
 - Drill bit: spiral grooves and a sharp point in 3D (js/main.js `drillBit`) and now also on X-ray (js/drr.js `fluteChord`, owner approved). Checked by code only, not yet seen on a screen.
 - Phase 3c (js/block.js): "Block" button, 3 touches with the rod tip (top corner hip end, top corner foot end, bottom corner foot end; 0.5 s each). "Fit" button picks a direction, the 2 small buttons move the leg 1 mm or 1 degree. Saved; a saved block shows "check" in a new session. Changed from SPEC: the rig moves, not the limb, so the limb stays unrotated and the C-arm and X-ray maths stay valid. Not yet tested on a Quest.
+- Phase 4a (js/main.js `app.buttons`, `app.follow`): right trigger = motor; depth follows the rod push along the locked line, max 12 mm/s. Right A = screw, B = pull out; left X = X-ray, Y = Lateral. Needs Tip and Axis. Then the right trigger no longer grabs the C-arm (`xr.keep`); the left hand still does. Short result on the bottom line of the panel. Checked by code only, not yet tested on a Quest.
 
 ## Current step
-He tests: page first (X-ray shows the spiral drill), then on the Quest: Tip, Axis, Block, touch the block: virtual tip on bone within about 2 mm. Phase 2 test (perfect circle using only the C-arm) if not yet done.
-Next: Phase 4, drilling feel (SPEC.md).
+He tests on the Quest: Tip, Axis, Block (virtual tip on bone within about 2 mm), then drill with the right trigger, A, B, and left X, Y.
+Next: Phase 4b, buzz and drill sound (SPEC.md). Then 4c, 4d.
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

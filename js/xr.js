@@ -64,7 +64,7 @@ export class XRSystem {
         if (this.toolcal && !state.hit && this.toolcal.onTrigger(state)) return;
         if (this.calib && this.calib.armed && !(state.hit && state.hit.panel.itemAt(state.hit.uv))) { this.calib.start(state); return; } // only a panel button stops it
         if (state.hit) state.hit.panel.pointerDown(i, state.hit.uv);
-        else if (state.near && !(this.calib && this.calib.uses(state))) this.take(state, 'select');
+        else if (state.near && !(this.calib && this.calib.uses(state)) && !(this.keep && this.keep(state, 'select'))) this.take(state, 'select');
       });
       ctrl.addEventListener('selectend', () => {
         if (state.panel) state.panel.pointerUp(i);
@@ -73,6 +73,7 @@ export class XRSystem {
       ctrl.addEventListener('squeezestart', () => {
         if (state.held || (this.toolcal && this.toolcal.mode)) return; // grip = coarse steps while nudging
         if (this.calib && this.calib.uses(state)) return; // a firm grip on the rod must not move anything
+        if (this.keep && this.keep(state, 'squeeze')) return; // drilling
         if (state.near) this.take(state, 'squeeze');
         else this.startMove(i, state);
       });

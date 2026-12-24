@@ -231,14 +231,43 @@ async function setupMR() {
       const k = Math.abs(ax[2]) > Math.abs(ax[3]) ? 'wig' : 'orbit', v = k === 'wig' ? -ax[2] : ax[3];
       if (Math.abs(v) > 0.2) carm.set({ [k]: carm.state[k] + v * 10 * dt });
     };
-    // the virtual drill follows the calibrated rod until it is locked in bone
-    app.follow = () => {
-      const s = xr.calib.right(), dir = s && xr.calib.loadDir(s);
-      if (!dir || !s.grip.visible || app.task.locked) return; // not calibrated, or tracking lost: the drill stays where it was
-      const w = xr.calib.tipWorld(s), tip = toMM(w);
-      app.task.aim(tip.toArray(), toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(tip).toArray());
-      placeDrill(app.task.tip, app.task.dir);
-      drillMesh.visible = !xr.calib.uses(s); // hidden while calibrating or tuning: it would cover the yellow line
+    // Right trigger = drill motor (a press that starts on a panel button does not count). Right A = screw, B = pull out; left X = X-ray, Y = Lateral
+    let motor = false; const was = {};
+    const drillHand = s => s === xr.calib.right() && !!xr.calib.loadDir(s);
+    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0); // then this hand cannot grab the C-arm or the monitor
+    const tell = m => { app.msg = xr.calib.msg = m; status(); };
+    app.buttons = () => {
+      const pressed = (hand, i) => { // true once per press
+        const s = xr.controllers.find(c => c.source?.handedness === hand && !c.source.hand), on = !!s?.source.gamepad?.buttons[i]?.pressed, k = hand + i, first = on && !was[k];
+        was[k] = on; return first;
+      };
+      const s = xr.calib.right(), start = pressed('right', 0), screw = pressed('right', 4), out = pressed('right', 5), shot = pressed('left', 4), lat = pressed('left', 5);
+      if (shot) $('shoot').click();
+      if (lat && !carm.grab) $('lat').click();
+      if (!s || !was.right0 || xr.calib.uses(s) || s.held || s.moving) motor = false;
+      else if (start && !s.hit && drillHand(s)) motor = true;
+      if (!s || !drillHand(s) || xr.calib.uses(s)) return;
+      if (out) { motor = false; app.task.advance(-999); drawMetal(); tell('Drill pulled out'); } // press the trigger again for a new hole
+      else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
+    };
+    // the virtual drill follows the calibrated rod until it is locked in bone; then the push of the rod along that line sets the depth
+    app.follow = dt => {
+      const s = xr.calib.right(), dir = s && xr.calib.loadDir(s), task = app.task;
+      if (!dir || !s.grip.visible) return; // not calibrated, or tracking lost: the drill stays where it was
+      const w = xr.calib.tipWorld(s), at = toMM(w), tip = at.toArray();
+      const push = L => V.dot(V.sub(tip, L.p), L.d) - L.first; // mm of rod past the near cortex
+      if (!task.locked && !(motor && task.depth > 0)) {
+        task.aim(tip, toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(at).toArray());
+        const near = motor && task.trace(V.add(tip, task.dir, -60), task.dir); // from outside, so a tip already deep still starts at the near cortex
+        if (near && push(near) > 0) task.line = near;
+        placeDrill(task.tip, task.dir);
+        drillMesh.visible = !xr.calib.uses(s); // hidden while calibrating or tuning: it would cover the yellow line
+      }
+      const mm = motor && task.line ? Math.min(12 * dt, push(task.line) - task.depth) : 0;
+      if (mm <= 0) return;
+      const e = app.drillBy(mm).event, d = task.done;
+      if (e === 'locked') tell('Drill locked in bone');
+      else if (e) tell(d.result === 'through' || d.result === 'scraped' ? `${d.result === 'through' ? 'Through' : 'Scraped'} hole ${d.hole + 1}. A = screw ${task.screwLength} mm` : `${d.result === 'blocked' ? 'Hit' : 'Missed'} the nail. B = pull out`);
     };
     // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes
     const home = new THREE.Vector3(-0.6, 0, 0.45);
@@ -257,7 +286,7 @@ async function setupMR() {
       xr.calib.block.restore(); panel.draw();
     };
     xr.onEnd = () => { // put the page view back
-      show(false); controls.enabled = true;
+      motor = false; show(false); controls.enabled = true;
       if (!app.task.locked) aimFromSliders(); // the drill goes back to the page sliders
       carm.release(); for (const k in cs) cs[k].set(carm.state[k]); // page sliders follow the C-arm
       rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
@@ -276,7 +305,7 @@ renderer.setAnimationLoop(t => {
   if (drilling) app.drillBy(12 * dt);
   if (app.live) app.shoot();
   carm.update(dt); drr.tick();
-  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); app.follow(); } else controls.update();
+  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); app.buttons(); app.follow(dt); } else controls.update();
   renderer.render(scene, cam);
 });
 carm.set({ orbit: 90 }); cs.orbit.set(90); app.newCase(); app.ready = true;

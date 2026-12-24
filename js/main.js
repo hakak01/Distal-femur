@@ -64,7 +64,7 @@ app.shoot = () => {
   app.shots += app.live ? 0 : 1; app.seconds += app.live ? 0.2 : 0.5;
   app.lastView = app.nail.holes.map((_, i) => holeView(app.nail, i, toMM(p.src).toArray()));
   drr.shoot(p.screen, { src: toMM(p.src), det: toMM(p.det), U: dir(p.u), V: dir(p.v) },
-    { cyl: app.task.metal().map(c => ({ ...c, a: new THREE.Vector3(...c.a), b: new THREE.Vector3(...c.b) })), box: [] },
+    { cyl: allMetal().map(c => ({ ...c, a: new THREE.Vector3(...c.a), b: new THREE.Vector3(...c.b) })), box: [] },
     { label: carm.viewName(), angles: carm.angleText(), count: app.shots, seconds: app.seconds });
 };
 const xrayTex = new THREE.CanvasTexture($('xray')); xrayTex.colorSpace = THREE.SRGBColorSpace; xrayTex.anisotropy = 4; // headset monitor
@@ -88,7 +88,18 @@ function aimFromSliders() {
   const d = V.norm([1, Math.tan(a.ant * r), -Math.tan(a.prox * r)]);
   app.task.aim(V.add([0, a.y, a.z], d, -75), d); app.task.toBone(); drawMetal();
 }
-function drawMetal() { metalGroup.clear(); for (const c of app.task.metal()) metalGroup.add(rod(c.a, c.b, c.r)); }
+/** screws, then the drill (last). task.metal() leaves the drill out when it does not point at bone; it must still show */
+function allMetal() {
+  const t = app.task, m = t.metal();
+  if (t.tip && !t.line) m.push({ a: V.add(t.tip, t.dir, -140), b: t.tip, r: app.nail.cfg.drillMm / 2, mu: 0.25 });
+  return m;
+}
+let drillMesh = null;
+function drawMetal() {
+  for (const m of metalGroup.children) m.geometry.dispose();
+  metalGroup.clear(); for (const c of allMetal()) metalGroup.add(rod(c.a, c.b, c.r));
+  drillMesh = app.task.tip ? metalGroup.children.at(-1) : null;
+}
 
 function status() {
   const v = app.hints && app.view === 'LAT' ? app.lastView.map((h, i) => `Hole ${i + 1}: ${h.roundness.toFixed(0)}% round. ${circleHint(h)}`).join('\n') : '';
@@ -185,6 +196,17 @@ async function setupMR() {
       const k = Math.abs(ax[2]) > Math.abs(ax[3]) ? 'wig' : 'orbit', v = k === 'wig' ? -ax[2] : ax[3];
       if (Math.abs(v) > 0.2) carm.set({ [k]: carm.state[k] + v * 10 * dt });
     };
+    // the virtual drill follows the calibrated rod until it is locked in bone
+    app.follow = () => {
+      const s = xr.calib.right(), dir = s && xr.calib.loadDir(s);
+      if (!dir || !s.grip.visible || app.task.locked) return; // not calibrated, or tracking lost: the drill stays where it was
+      const w = xr.calib.tipWorld(s), tip = toMM(w);
+      app.task.aim(tip.toArray(), toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(tip).toArray());
+      if (!drillMesh) drawMetal();
+      drillMesh.position.fromArray(V.add(app.task.tip, app.task.dir, -70)); // middle of the 140 mm drill
+      drillMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...app.task.dir));
+      drillMesh.visible = !xr.calib.uses(s); // hidden while calibrating or tuning: it would cover the yellow line
+    };
     // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes
     const home = new THREE.Vector3(-0.6, 0, 0.45);
     xr.setHome(home, Math.atan2(home.x, home.z + 0.07));
@@ -197,10 +219,12 @@ async function setupMR() {
     xr.onStart = () => {
       page.pos = cam.position.clone(); page.quat = cam.quaternion.clone();
       controls.enabled = false; show(true); xr.goHome();
+      if (app.task.locked) { app.task.advance(-999); drawMetal(); } // pull out a drill left in bone on the page
       monitor.position.set(0.2, 1.5, 0.3); monitor.lookAt(home.x, 1.5, home.z); monitor.scale.setScalar(1); panel.draw();
     };
     xr.onEnd = () => { // put the page view back
       show(false); controls.enabled = true;
+      if (!app.task.locked) aimFromSliders(); // the drill goes back to the page sliders
       carm.release(); for (const k in cs) cs[k].set(carm.state[k]); // page sliders follow the C-arm
       rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
       cam.position.copy(page.pos); cam.quaternion.copy(page.quat); cam.fov = 45; cam.zoom = 1; fit();
@@ -218,7 +242,7 @@ renderer.setAnimationLoop(t => {
   if (drilling) app.drillBy(12 * dt);
   if (app.live) app.shoot();
   carm.update(dt); drr.tick();
-  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); } else controls.update();
+  if (renderer.xr.isPresenting) { app.xr.update(dt); app.stick(dt); app.follow(); } else controls.update();
   renderer.render(scene, cam);
 });
 carm.set({ orbit: 90 }); cs.orbit.set(90); app.newCase(); app.ready = true;

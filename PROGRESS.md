@@ -9,11 +9,12 @@
 - Phase 3a part 2: "Axis" button beside "Tip" (js/calib.js `solveAxis`): rod in a tight straight hole, trigger, slide 5 s; saved at any error (over 2° marked HIGH); thin yellow line = axis. A new tip clears the axis. Not yet tested on a Quest.
 - Fine-tune: "Tune" button (off, tip, axis; js/calib.js `nudge`): right stick (rod hand) moves the ball 3 mm/s or tilts the line 2°/s, as he sees it; button then says "tuned". Left stick still moves the C-arm. Not yet tested on a Quest.
 - He could not redo a calibration after a high error. Fixed: while calibrating or tuning, the rod hand no longer grabs the C-arm or monitor (`calib.uses`), a held grip was blocking the trigger; frames with lost tracking are skipped. To be confirmed on the Quest.
+- Phase 3b: the virtual drill follows the rod (`app.follow` in js/main.js `setupMR`), also on X-ray, once Tip AND Axis are saved. Drill hidden while calibrating or tuning. Not yet tested on a Quest.
 - Skin button (page and headset): off, faint, solid.
 
 ## Current step
-He tests on the Quest: yellow ball on the real rod tip, yellow line along the real rod, then "Tune" for both. Phase 2 test (perfect circle using only the C-arm) if not yet done.
-Next: Phase 3b, the virtual drill follows the rod: each frame `app.task.aim(tipMM, dirMM)` while not locked. Tip: `calib.tipWorld(state)`; direction: `calib.loadDir(state)` (controller frame, towards the tip), still to be turned into world, then limb mm.
+He tests on the Quest: Tip, Axis, then the steel drill moves with the real rod; X-ray shows it in the new place. Phase 2 test (perfect circle using only the C-arm) if not yet done.
+Next: Phase 3c, the block: 3 touches with the rod tip place the limb group. `toMM` already allows a rotated limb; check other places that assume "no rotation" (carm frames in `app.shoot`).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

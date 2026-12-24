@@ -252,19 +252,15 @@ export class CArm {
 
   /** World-space projection geometry for the current position (used by the DRR). */
   projection() {
-    const { d } = this.axes();
+    const { d, b } = this.axes();
     const iso = this.iso();
-    // image is flipped as on a real C-arm, so it looks the same whichever side the tube is on
-    const dd = this.screen() === 'LAT' && d.dot(this.dLat) < 0 ? d.clone().negate() : d;
     const src = iso.clone().addScaledVector(d, -SOD);
     const det = iso.clone().addScaledVector(d, SID - SOD);
-    // display orientation: AP screen = head up, patient's left on the right;
-    // lateral screen = anterior up, femoral head towards the same side as on the AP
-    const screen = this.screen();
-    const hint = screen === 'AP' ? new THREE.Vector3(0, 0, -1) : UP.clone();
-    const v = hint.addScaledVector(d, -hint.dot(d)).normalize();
-    const u = screen === 'AP' ? new THREE.Vector3().crossVectors(v, dd) : new THREE.Vector3().crossVectors(dd, v);
-    return { src, det, u: u.normalize(), v, radius: DET_R / this.mag, screen };
+    // the picture is fixed to the detector, as on a real C-arm, so it changes smoothly at every angle:
+    // AP = hip up, patient's left on the right; orbiting to the lateral keeps hip up, front of the thigh on the left
+    const u = b.clone(), v = new THREE.Vector3().crossVectors(d, b);
+    const screen = this.screen(); // only names the view; it does not change the picture
+    return { src, det, u, v, radius: DET_R / this.mag, screen };
   }
 
   // ---------- hands-on control (VR) ----------

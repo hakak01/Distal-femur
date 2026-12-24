@@ -146,18 +146,22 @@ async function setupMR() {
   try {
     const { XRSystem, arSupported } = await import('./xr.js');
     const { Panel } = await import('./panel.js');
+    const { RodCalib } = await import('./calib.js');
     if (!await arSupported()) { $('mr').onclick = () => say('MR is not available here. Open this page in the Quest browser.'); return; }
     // X-ray monitor with its button strip; grip on either one moves both
     const monitor = app.monitor = new THREE.Group(); monitor.visible = false; scene.add(monitor);
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: xrayTex, toneMapped: false }));
     const btn = (n, label, onPress, more) => ({ type: 'button', x: 10 + (n % 3) * 130, y: 76 + Math.floor(n / 3) * 76, w: 120, h: 66, size: 22, label, onPress, ...more });
     const tap = id => () => $(id).click(); // same action as the page button
-    const panel = app.panel = new Panel({ width: 0.4, height: 0.31, items: [
+    const cal = () => app.xr?.calib; // rod calibration (made below, after the panel)
+    const panel = app.panel = new Panel({ width: 0.4, height: 0.41, items: [
       ...[0, 1].map(i => ({ type: 'label', x: 14, y: 10 + i * 30, w: 372, h: 28, size: 21, label: () => shortHint(i) })),
       btn(0, 'X-ray', tap('shoot'), { color: '#2f6fb3' }), btn(1, 'Live', tap('live'), { active: () => app.live }), btn(2, () => $('mag').textContent, tap('mag')),
       btn(3, 'AP', tap('ap')), btn(4, 'Lateral', tap('lat')), btn(5, 'Hints', tap('hints'), { active: () => app.hints }),
-      btn(6, () => $('skin').textContent, tap('skin')), btn(7, 'New case', tap('new')), btn(8, 'Exit MR', () => xr.exit(), { color: '#7a2f2f' })] });
-    panel.mesh.position.y = -0.365; panel.mesh.visible = false;
+      btn(6, () => $('skin').textContent, tap('skin')), btn(7, 'New case', tap('new')), btn(8, 'Exit MR', () => xr.exit(), { color: '#7a2f2f' }),
+      btn(9, () => `Rod tip: ${cal()?.err() ?? ''}`, () => cal().arm(), { w: 185, size: 20, active: () => cal()?.armed || cal()?.cap }),
+      { type: 'label', x: 14, y: 376, w: 372, h: 28, size: 21, label: () => cal()?.msg ?? '' }] });
+    panel.mesh.position.y = -0.415; panel.mesh.visible = false;
     screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);
     // C-arm handles: ring = orbit and wig-wag, bar = slide the whole C-arm. The last hand to grab is the one in control
     const handle = (mode, radius, worldPos, grab) => ({
@@ -168,6 +172,7 @@ async function setupMR() {
     });
     const handles = [handle('ring', 0.26, out => carm.ringWorld(out), p => carm.grabRing(p)), handle('bar', 0.16, out => carm.barWorld(out), p => carm.grabBar(p))];
     const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => handles, () => [screen]);
+    xr.calib = new RodCalib(xr); xr.calib.onChange = status;
     // left stick = fine C-arm control, full push 10 degrees per second. One movement at a time.
     // Up lifts the detector; right swings it to the foot (his right when he stands lateral to the leg)
     app.stick = dt => {

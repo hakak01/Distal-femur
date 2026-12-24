@@ -1,8 +1,8 @@
 // Rod-tip pivot calibration: rod tip held in a dent, controller rotated for 5 s,
-// least-squares solve for the tip offset (controller frame). Saved per hand in localStorage.
+// least-squares solve for the tip offset (controller frame). The rod is on the right controller. Saved in localStorage.
 import * as THREE from 'three';
 
-const KEY = 'rodTip.';
+const KEY = 'dlt.rodTip.'; // own name: hip-fracture-vr is on the same site and shares the storage
 const SECONDS = 5;
 
 export class RodCalib {
@@ -10,7 +10,7 @@ export class RodCalib {
     this.xr = xr;
     this.armed = false;
     this.cap = null;          // { state, samples: [{q, p}], t }
-    this.msg = 'Rod tip: not calibrated';
+    this.msg = '';
     this.onChange = null;
     this.markers = new Map(); // grip -> marker mesh
   }
@@ -18,11 +18,14 @@ export class RodCalib {
   arm() {
     this.armed = !this.armed;
     this.cap = null;
-    this.say(this.armed ? 'Tip in dent, press trigger, rotate 5 s' : 'Rod calibration cancelled');
+    this.say(this.armed ? 'Tip in dent, trigger, rotate 5 s' : 'Rod calibration cancelled');
   }
 
-  start(state) {
+  /** either trigger starts it; the right controller is always the one measured */
+  start() {
+    const state = this.xr.controllers.find(c => c.source?.handedness === 'right' && !c.source.hand);
     this.armed = false;
+    if (!state) { this.say('Right controller not found'); return; }
     this.cap = { state, samples: [], t: 0 };
     this.xr.pulse(state, 0.5, 60);
     this.say('Rotating… keep the tip still');
@@ -32,13 +35,16 @@ export class RodCalib {
 
   hand(state) { return (state.source && state.source.handedness) || 'right'; }
 
-  /** saved tip offset (controller frame, metres) or null */
-  load(state) {
-    try {
-      const a = JSON.parse(localStorage.getItem(KEY + this.hand(state)) || 'null');
-      return a ? new THREE.Vector3(a[0], a[1], a[2]) : null;
-    } catch (e) { return null; }
+  /** saved [x, y, z (metres, controller frame), error (mm)] or null */
+  read(hand = 'right') {
+    try { return JSON.parse(localStorage.getItem(KEY + hand) || 'null'); } catch (e) { return null; }
   }
+
+  /** saved tip offset (controller frame, metres) or null */
+  load(state) { const a = this.read(this.hand(state)); return a ? new THREE.Vector3(a[0], a[1], a[2]) : null; }
+
+  /** saved error as text for the panel button */
+  err() { const a = this.read(); return a ? `${a[3].toFixed(1)} mm` : 'not set'; }
 
   /** rod tip in world space, or null if not calibrated */
   tipWorld(state) {
@@ -81,17 +87,17 @@ export class RodCalib {
       }
     }
     const x = gauss(M);
-    if (samples.length < 30 || maxAng < 0.5 || !x) { this.fail(state, 'Not enough rotation — try again'); return; }
+    if (samples.length < 30 || maxAng < 0.5 || !x) { this.fail(state, 'Rotate more. Try again'); return; }
     const t = new THREE.Vector3(x[0], x[1], x[2]), P = new THREE.Vector3(x[3], x[4], x[5]);
     let ss = 0;
     for (const { q, p } of samples) ss += t.clone().applyQuaternion(q).add(p).distanceToSquared(P);
     const rms = Math.sqrt(ss / samples.length) * 1000;
-    if (!(rms <= 3) || t.length() > 0.6) { this.fail(state, `Tip moved (error ${rms.toFixed(1)} mm) — try again`); return; }
-    try { localStorage.setItem(KEY + this.hand(state), JSON.stringify(t.toArray())); } catch (e) { /* ignore */ }
+    if (!(rms <= 2) || t.length() > 0.6) { this.fail(state, `Tip moved (${rms.toFixed(1)} mm). Try again`); return; }
+    try { localStorage.setItem(KEY + this.hand(state), JSON.stringify([...t.toArray(), rms])); } catch (e) { /* ignore */ }
     const m = this.markers.get(state.grip);
     if (m) { m.removeFromParent(); this.markers.delete(state.grip); }
     this.xr.pulse(state, 1, 200);
-    this.say(`Rod ${this.hand(state)}: ${(t.length() * 100).toFixed(1)} cm, error ${rms.toFixed(1)} mm ✓`);
+    this.say(`Tip saved: ${(t.length() * 100).toFixed(1)} cm, error ${rms.toFixed(1)} mm`);
   }
 
   fail(state, m) {

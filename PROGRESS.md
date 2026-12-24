@@ -5,12 +5,13 @@
 - Phase 2b: X-ray monitor in the headset (`app.monitor`: screen + button strip `app.panel`), moved with grip. Not yet tested on a Quest.
 - Phase 2c: grab the blue ring (orbit, wig-wag) or blue bar (slide) with grip or trigger; left stick = fine wig-wag / orbit. In `setupMR`. He can move the C-arm on the Quest.
 - X-ray picture is now fixed to the detector (carm.js `projection`): no jump at 45° orbit; lateral shows hip up, front of thigh left. To be tested.
-- Phase 3a part 1: "Rod tip" button in the headset (`app.xr.calib`, js/calib.js): tip in a dent, trigger, rotate 5 s; accepts 2.0 mm or less; error stays on the button; yellow ball = tip. Not yet tested on a Quest.
-- Phase 3a part 2: "Rod axis" button beside "Rod tip" (js/calib.js `solveAxis`): rod in a tight straight hole, trigger, slide 5 s; accepts 2.0° or less; thin yellow line = axis. A new tip clears the axis. Not yet tested on a Quest.
+- Phase 3a part 1: "Tip" button in the headset (`app.xr.calib`, js/calib.js): tip in a dent, trigger, rotate 5 s; saved at any error (over 2 mm marked HIGH); error stays on the button; yellow ball = tip. Not yet tested on a Quest.
+- Phase 3a part 2: "Axis" button beside "Tip" (js/calib.js `solveAxis`): rod in a tight straight hole, trigger, slide 5 s; saved at any error (over 2° marked HIGH); thin yellow line = axis. A new tip clears the axis. Not yet tested on a Quest.
+- Fine-tune: "Tune" button (off, tip, axis; js/calib.js `nudge`): left stick moves the ball 3 mm/s or tilts the line 2°/s, as he sees it; button then says "tuned". While on, the stick does not move the C-arm. Not yet tested on a Quest.
 - Skin button (page and headset): off, faint, solid.
 
 ## Current step
-He tests on the Quest: yellow ball on the real rod tip (2 mm or less), then yellow line along the real rod (2° or less). Phase 2 test (perfect circle using only the C-arm) if not yet done.
+He tests on the Quest: yellow ball on the real rod tip, yellow line along the real rod, then "Tune" for both. Phase 2 test (perfect circle using only the C-arm) if not yet done.
 Next: Phase 3b, the virtual drill follows the rod: each frame `app.task.aim(tipMM, dirMM)` while not locked. Tip: `calib.tipWorld(state)`; direction: `calib.loadDir(state)` (controller frame, towards the tip), still to be turned into world, then limb mm.
 
 ## Waiting for owner

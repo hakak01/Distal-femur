@@ -18,7 +18,7 @@ X-ray with see-through nail holes, hidden nail twist, roundness %, hints, drill 
 Test: he finds a perfect circle in the headset using only the C-arm.
 
 ## Phase 3: real drill
-3a. Rod tip: js/calib.js pivot calibration. Accept 2.0 mm or less (now 3). Then an axis step: he slides the rod through a tight straight hole for 5 s, fit a line = drill direction. Copy the solver only: grep "axisSolve" in hip-fracture-vr js/toolcal.js. Save in localStorage. Show both errors.
+3a. Rod tip: js/calib.js pivot calibration. Target 2.0 mm or less, but always save a higher error (owner's choice), marked HIGH; he then fine-tunes tip and axis by stick. Then an axis step: he slides the rod through a tight straight hole for 5 s, fit a line = drill direction. Copy the solver only: grep "axisSolve" in hip-fracture-vr js/toolcal.js. Save in localStorage. Show both errors.
 3b. The virtual drill follows the rod: each frame app.task.aim(tipMM, dirMM) while not locked.
 3c. Block: thermocol block at the table edge, one side face vertical and facing him = lateral side. He touches 3 marks on that face with the rod tip: top-hip corner, top-foot corner, bottom-foot corner. Build a frame from them. Move the limb group so that:
      - the block face is the plane x = -26 mm, square to the x axis (lateral cortex at the holes),

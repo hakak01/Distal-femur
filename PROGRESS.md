@@ -16,10 +16,10 @@
 - Phase 4b (js/main.js `app.feel`): buzz and drill sound while the motor runs, stronger in hard bone; short pulse = locked, double = metal, long = far cortex. Not yet tested on a Quest.
 - Phase 4c (`app.follow`, `app.bend`): rod over 3 mm or 5° off the drilled line = red "Drill bending" on the panel, no advance until it is back. Not yet tested on a Quest.
 - Phase 4d (`trueError`): every result shows the true error in mm and degrees, on the page and on the last line of the panel. mm = furthest distance from the hole's centre line inside the nail.
-- Steady hand (js/steady.js, his request): shake is smoothed; within 4 mm of bone the drill tip plants (buzz, click, green edge round the X-ray, "ON BONE" on the panel), only the angle follows; lift 12 mm or move 20 mm sideways to free it. Depth = push from where the motor started. Checked by code only, not yet tested on a Quest.
+- Steady hand (js/steady.js, his request): shake is smoothed; within 4 mm of bone the drill tip rests on it (buzz, click, green edge round the X-ray, "ON BONE" on the panel), it slides along the bone with the hand (he did not want it stuck); shake under 1 mm is ignored, a tilt alone does not move it; lift 8 mm to free it. Depth = push from where the motor started. Checked by code only, not yet tested on a Quest.
 
 ## Current step
-He tests the steady tip first (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block (tip on bone within about 2 mm), drill with the right trigger, feel, sound, bending text, error line.
+He tests the sliding tip first (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block (tip on bone within about 2 mm), drill with the right trigger, feel, sound, bending text, error line.
 Next: Phase 5, result card (SPEC.md).
 
 ## Waiting for owner

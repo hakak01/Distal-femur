@@ -257,7 +257,7 @@ async function setupMR() {
       if (out) { motor = false; app.task.advance(-999); drawMetal(); tell('Drill pulled out'); } // press the trigger again for a new hole
       else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
     };
-    // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip stays planted (js/steady.js) and only the angle follows.
+    // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip rests on the cortex and slides with the hand (js/steady.js).
     // Once drilling, the push of the rod along the line, from where the motor started, sets the depth
     app.follow = dt => {
       const s = xr.calib.right(), dir = s && xr.calib.loadDir(s), task = app.task; target = 0;
@@ -274,9 +274,11 @@ async function setupMR() {
         drillMesh.visible = !busy; // hidden while calibrating or tuning: it would cover the yellow line
       }
       const h = hand.held;
-      if (h && motor) h.start ??= tip; else if (h && !task.locked) h.start = null;
-      if (h && task.locked) h.used = true; // old hole: show its result, not "on bone", until the tip is lifted
-      const text = busy || task.depth > 0 || h?.used ? '' : h ? 'ON BONE. Hold trigger to drill' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
+      if (h && motor) { h.start ??= tip; if (!task.depth) h.start = V.add(tip, aim, V.dot(V.sub(h.start, tip), aim)); } // until it bites, only the push counts, not a slide or tilt
+      else if (h && !task.locked) h.start = null;
+      if (h && task.locked) h.used = h.at;
+      const old = h?.used && V.len(V.sub(h.at, h.used)) < 5; // still at the old hole: show its result, not "on bone"
+      const text = busy || task.depth > 0 || old ? '' : h ? 'ON BONE. Hold trigger to drill' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
       frame.visible = !!h;
       if (text !== app.touch) { app.touch = text; panel.draw(); }
       // rod off the drilled line by over 3 mm or 5 degrees: no advance until it is back

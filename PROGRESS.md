@@ -11,10 +11,11 @@
 - He could not redo a calibration after a high error. Fixed: while calibrating or tuning, the rod hand no longer grabs the C-arm or monitor (`calib.uses`), a held grip was blocking the trigger; frames with lost tracking are skipped. To be confirmed on the Quest.
 - Phase 3b: the virtual drill follows the rod (`app.follow` in js/main.js `setupMR`), also on X-ray, once Tip AND Axis are saved. Drill hidden while calibrating or tuning. Not yet tested on a Quest.
 - Skin button (page and headset): off, faint, solid.
+- Drill bit (js/main.js `drillBit`, `allMetal`): spiral grooves and a sharp point in 3D; on X-ray only a small point (stacked cylinders), still smooth like a rod. Spiral on X-ray needs a small change in js/drr.js (protected): waiting for owner's OK.
 
 ## Current step
 He tests on the Quest: Tip, Axis, then the steel drill moves with the real rod; X-ray shows it in the new place. Phase 2 test (perfect circle using only the C-arm) if not yet done.
-Next: Phase 3c, the block: 3 touches with the rod tip place the limb group. `toMM` already allows a rotated limb; check other places that assume "no rotation" (carm frames in `app.shoot`).
+Next (plan given, waiting for owner's OK): Phase 3c, the block: 3 touches with the rod tip place the limb group. `toMM` already allows a rotated limb; check other places that assume "no rotation" (carm frames in `app.shoot`).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

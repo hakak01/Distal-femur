@@ -88,17 +88,39 @@ function aimFromSliders() {
   const d = V.norm([1, Math.tan(a.ant * r), -Math.tan(a.prox * r)]);
   app.task.aim(V.add([0, a.y, a.z], d, -75), d); app.task.toBone(); drawMetal();
 }
-/** screws, then the drill (last). task.metal() leaves the drill out when it does not point at bone; it must still show */
+/** screws only; when the drill points at bone, task.metal() has the drill last */
+const screwMetal = () => { const m = app.task.metal(); return app.task.line ? m.slice(0, -1) : m; };
+const drillEnd = () => { const t = app.task; return t.line ? t.metal().at(-1).b : t.tip; }; // null = no drill
+/** for the X-ray: screws, then the drill = shaft + 4 thin steps that make the sharp point (drr.js takes 10 cylinders, 2 screws use 4) */
 function allMetal() {
-  const t = app.task, m = t.metal();
-  if (t.tip && !t.line) m.push({ a: V.add(t.tip, t.dir, -140), b: t.tip, r: app.nail.cfg.drillMm / 2, mu: 0.25 });
+  const m = screwMetal(), e = drillEnd(), d = app.task.dir, R = app.nail.cfg.drillMm / 2, mu = 0.25;
+  if (!e) return m;
+  m.push({ a: V.add(e, d, -140), b: V.add(e, d, -R), r: R, mu });
+  for (let i = 3; i >= 0; i--) m.push({ a: V.add(e, d, -R * (i + 1) / 4), b: V.add(e, d, -R * i / 4), r: R * (i + 0.5) / 4, mu });
   return m;
 }
-let drillMesh = null;
+/** twist drill, 140 mm, point at +y: 90 degree point, two spiral grooves over the last 60 mm. Looks only: tip and diameter are the scored ones */
+function drillBit(R) {
+  const g = new THREE.CylinderGeometry(R, R, 140, 32, 280), p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), up = 70 - y; // up = mm above the tip
+    const groove = Math.max(0, Math.cos(2 * (Math.atan2(z, x) - 2 * Math.PI * y / 22))) ** 0.7 * THREE.MathUtils.clamp((60 - up) / 6, 0, 1);
+    const k = Math.min(1 - 0.55 * groove, up / R), c = 1 - 0.75 * groove;
+    p.setXYZ(i, x * k, y, z * k); col.push(c, c, c);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const mat = steel.clone(); mat.vertexColors = true;
+  return new THREE.Mesh(g, mat);
+}
+const drillMesh = drillBit(nailCfg.drillMm / 2); limb.add(drillMesh);
+function placeDrill(tip, dir) {
+  drillMesh.position.fromArray(V.add(tip, dir, -70)); // middle of the 140 mm drill
+  drillMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...dir));
+}
 function drawMetal() {
   for (const m of metalGroup.children) m.geometry.dispose();
-  metalGroup.clear(); for (const c of allMetal()) metalGroup.add(rod(c.a, c.b, c.r));
-  drillMesh = app.task.tip ? metalGroup.children.at(-1) : null;
+  metalGroup.clear(); for (const c of screwMetal()) metalGroup.add(rod(c.a, c.b, c.r));
+  const e = drillEnd(); drillMesh.visible = !!e; if (e) placeDrill(e, app.task.dir);
 }
 
 function status() {
@@ -202,9 +224,7 @@ async function setupMR() {
       if (!dir || !s.grip.visible || app.task.locked) return; // not calibrated, or tracking lost: the drill stays where it was
       const w = xr.calib.tipWorld(s), tip = toMM(w);
       app.task.aim(tip.toArray(), toMM(w.add(dir.transformDirection(s.grip.matrixWorld))).sub(tip).toArray());
-      if (!drillMesh) drawMetal();
-      drillMesh.position.fromArray(V.add(app.task.tip, app.task.dir, -70)); // middle of the 140 mm drill
-      drillMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...app.task.dir));
+      placeDrill(app.task.tip, app.task.dir);
       drillMesh.visible = !xr.calib.uses(s); // hidden while calibrating or tuning: it would cover the yellow line
     };
     // stand lateral to the right leg, a little towards the foot, clear of the X-ray tube; look at the holes

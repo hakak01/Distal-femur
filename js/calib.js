@@ -9,7 +9,8 @@ const SECONDS = 5;
 export class RodCalib {
   constructor(xr) {
     this.xr = xr;
-    this.armed = false;       // false, 'tip' or 'axis'
+    this.armed = false;       // false, 'tip', 'axis' or 'block'
+    this.block = null;        // js/block.js, set by main.js
     this.tune = false;        // fine-tune by stick: false, 'tip' or 'axis'
     this.cap = null;          // { kind, state, samples: [{q, p}], t }
     this.msg = '';
@@ -20,9 +21,10 @@ export class RodCalib {
   arm(kind) {
     this.cap = null; this.tune = false;
     for (const c of this.xr.controllers) this.xr.drop(c); // a held C-arm would swallow the trigger
-    if (kind === 'axis' && !this.read()) { this.armed = false; this.say('Set the rod tip first'); return; }
+    if (kind !== 'tip' && !this.read()) { this.armed = false; this.say('Set the rod tip first'); return; }
     this.armed = this.armed === kind ? false : kind;
-    this.say(!this.armed ? 'Rod calibration cancelled' : kind === 'tip' ? 'Tip in dent, trigger, rotate 5 s' : 'Rod in hole, trigger, slide 5 s');
+    if (kind === 'block') this.block.pts = [];
+    this.say(!this.armed ? 'Cancelled' : kind === 'block' ? this.block.ask() : kind === 'tip' ? 'Tip in dent, trigger, rotate 5 s' : 'Rod in hole, trigger, slide 5 s');
   }
 
   right() { return this.xr.controllers.find(c => c.source?.handedness === 'right' && !c.source.hand); }
@@ -59,7 +61,7 @@ export class RodCalib {
     if (!state) { this.say('Right controller not found'); return; }
     this.cap = { kind, state, samples: [], t: 0 };
     this.xr.pulse(state, 0.5, 60);
-    this.say(kind === 'tip' ? 'Rotating… keep the tip still' : 'Slide slowly in and out');
+    this.say(kind === 'block' ? 'Hold still' : kind === 'tip' ? 'Rotating… keep the tip still' : 'Slide slowly in and out');
   }
 
   say(m) { this.msg = m; if (this.onChange) this.onChange(); }
@@ -106,6 +108,13 @@ export class RodCalib {
     const g = c.state.grip;
     if (g.visible) c.samples.push({ q: g.quaternion.clone(), p: g.position.clone() }); // not visible = tracking lost
     c.t += dt;
+    if (c.kind === 'block') { // one touch = half a second; stays armed until all 3 are done
+      if (c.t < 0.5) return;
+      const t = this.load(c.state); this.cap = null;
+      if (this.block.touch(c.state, c.samples.map(({ q, p }) => t.clone().applyQuaternion(q).add(p)))) this.armed = 'block';
+      if (this.onChange) this.onChange(); // button colour
+      return;
+    }
     const left = Math.ceil(SECONDS - c.t), m = `${c.kind === 'tip' ? 'Rotating' : 'Sliding'}… ${left} s`;
     if (left > 0 && this.msg !== m) this.say(m);
     if (c.t >= SECONDS) { this.cap = null; if (c.kind === 'tip') this.solve(c.state, c.samples); else this.solveAxis(c.state, c.samples); }

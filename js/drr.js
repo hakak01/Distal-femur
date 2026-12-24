@@ -46,6 +46,11 @@ const fragmentShader = /* glsl */`
   uniform vec3 uCylB[${MAX_CYL}];
   uniform float uCylR[${MAX_CYL}];
   uniform float uCylMu[${MAX_CYL}];
+  // twist drill: cylinder number uFlK (-1 = none) has two spiral grooves over the last 60 mm, same shape as drillBit in main.js
+  uniform int uFlK;
+  uniform vec3 uFlX;       // drill frame, across the drill
+  uniform vec3 uFlZ;
+  uniform float uFlTip;    // mm from end B to the sharp tip
   uniform int uNBox;
   uniform vec3 uBoxC[${MAX_BOX}];
   uniform vec3 uBoxH[${MAX_BOX}];
@@ -95,6 +100,21 @@ const fragmentShader = /* glsl */`
   }
   float ivLen(vec2 v) { return max(0.0, v.y - v.x); }
   vec2 ivAnd(vec2 a, vec2 b) { return vec2(max(a.x, b.x), min(a.y, b.y)); }
+
+  float fluteChord(vec3 S, vec3 dir, float len, vec3 A, vec3 B, float R) {
+    vec2 I = cylIv(S, dir, len, A, B, R);
+    if (I.y <= I.x) return 0.0;
+    vec3 u = normalize(B - A);
+    float n = 0.0, dt = (I.y - I.x) / 16.0;
+    for (int i = 0; i < 16; i++) {
+      vec3 w = S + dir * (I.x + (float(i) + 0.5) * dt) - B;
+      float s = dot(w, u), up = uFlTip - s; // up = mm above the tip
+      float a = atan(dot(w, uFlZ), dot(w, uFlX));
+      float g = pow(max(0.0, cos(2.0 * a - 12.566371 * (70.0 - up) / 22.0)), 0.7) * clamp((60.0 - up) / 6.0, 0.0, 1.0);
+      n += clamp((R * (1.0 - 0.55 * g) - length(w - s * u)) / 0.3 + 1.0, 0.0, 1.0);
+    }
+    return n * dt;
+  }
 
   float nailChord(vec3 S, vec3 dir, float len) {
     float m = 0.0;
@@ -154,7 +174,8 @@ const fragmentShader = /* glsl */`
     float M = uNMu * nailChord(uSrc, dir, len);
     for (int k = 0; k < ${MAX_CYL}; k++) {
       if (k >= uNCyl) break;
-      M += uCylMu[k] * ivLen(cylIv(uSrc, dir, len, uCylA[k], uCylB[k], uCylR[k]));
+      if (k == uFlK) M += uCylMu[k] * fluteChord(uSrc, dir, len, uCylA[k], uCylB[k], uCylR[k]);
+      else M += uCylMu[k] * ivLen(cylIv(uSrc, dir, len, uCylA[k], uCylB[k], uCylR[k]));
     }
     for (int k = 0; k < ${MAX_BOX}; k++) {
       if (k >= uNBox) break;
@@ -219,6 +240,7 @@ export class DRR {
       uCylB: { value: Array.from({ length: MAX_CYL }, () => new THREE.Vector3()) },
       uCylR: { value: new Array(MAX_CYL).fill(1) },
       uCylMu: { value: new Array(MAX_CYL).fill(0) },
+      uFlK: { value: -1 }, uFlX: { value: new THREE.Vector3(1, 0, 0) }, uFlZ: { value: new THREE.Vector3(0, 0, 1) }, uFlTip: { value: 0 },
       uNBox: { value: 0 },
       uBoxC: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector3()) },
       uBoxH: { value: Array.from({ length: MAX_BOX }, () => new THREE.Vector3(1, 1, 1)) },
@@ -292,6 +314,9 @@ export class DRR {
       u.uCylA.value[i].copy(c.a); u.uCylB.value[i].copy(c.b);
       u.uCylR.value[i] = c.r; u.uCylMu.value[i] = c.mu ?? 0.9;
     });
+    u.uFlK.value = cyl.findIndex(c => c.flute);
+    const fl = cyl[u.uFlK.value]?.flute; // { x, z, tip }
+    if (fl) { u.uFlX.value.copy(fl.x); u.uFlZ.value.copy(fl.z); u.uFlTip.value = fl.tip; }
     u.uNBox.value = box.length;
     box.forEach((b, i) => {
       u.uBoxC.value[i].copy(b.c); u.uBoxH.value[i].copy(b.h);

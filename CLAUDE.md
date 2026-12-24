@@ -25,6 +25,7 @@ World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (
 - js/drill.js: DrillTask: aim(tip, dir), advance(mm) -> {load, event}, locked, placeScrew(), metal().
 - js/drr.js: X-ray from the CT; setNail(nail), shoot(screen, geom, metal, info), canvases.AP / .LAT.
 - js/carm.js: C-arm model and movements; set({orbit, wig, tilt, up, head, med}), projection(), mag.
+- js/block.js: Block: 3 touches place the leg on the thermocol block, nudges. It moves the rig, never the limb.
 - js/assets.js: loadAssets, makeHU.
 - Copied from hakak01/hip-fracture-vr, NOT connected yet: js/xr.js (enter/exit, controllers, place on table), js/panel.js (in-headset buttons), js/calib.js (rod-tip calibration), js/audio.js (drill sound), js/room.js.
 - tools/build_assets.py: rebuilds assets/ct (already done).

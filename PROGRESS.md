@@ -11,11 +11,12 @@
 - He could not redo a calibration after a high error. Fixed: while calibrating or tuning, the rod hand no longer grabs the C-arm or monitor (`calib.uses`), a held grip was blocking the trigger; frames with lost tracking are skipped. To be confirmed on the Quest.
 - Phase 3b: the virtual drill follows the rod (`app.follow` in js/main.js `setupMR`), also on X-ray, once Tip AND Axis are saved. Drill hidden while calibrating or tuning. Not yet tested on a Quest.
 - Skin button (page and headset): off, faint, solid.
-- Drill bit (js/main.js `drillBit`, `allMetal`): spiral grooves and a sharp point in 3D; on X-ray only a small point (stacked cylinders), still smooth like a rod. Spiral on X-ray needs a small change in js/drr.js (protected): waiting for owner's OK.
+- Drill bit: spiral grooves and a sharp point in 3D (js/main.js `drillBit`) and now also on X-ray (js/drr.js `fluteChord`, owner approved). Checked by code only, not yet seen on a screen.
+- Phase 3c (js/block.js): "Block" button, 3 touches with the rod tip (top corner hip end, top corner foot end, bottom corner foot end; 0.5 s each). "Fit" button picks a direction, the 2 small buttons move the leg 1 mm or 1 degree. Saved; a saved block shows "check" in a new session. Changed from SPEC: the rig moves, not the limb, so the limb stays unrotated and the C-arm and X-ray maths stay valid. Not yet tested on a Quest.
 
 ## Current step
-He tests on the Quest: Tip, Axis, then the steel drill moves with the real rod; X-ray shows it in the new place. Phase 2 test (perfect circle using only the C-arm) if not yet done.
-Next (plan given, waiting for owner's OK): Phase 3c, the block: 3 touches with the rod tip place the limb group. `toMM` already allows a rotated limb; check other places that assume "no rotation" (carm frames in `app.shoot`).
+He tests: page first (X-ray shows the spiral drill), then on the Quest: Tip, Axis, Block, touch the block: virtual tip on bone within about 2 mm. Phase 2 test (perfect circle using only the C-arm) if not yet done.
+Next: Phase 4, drilling feel (SPEC.md).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

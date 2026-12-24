@@ -178,9 +178,10 @@ async function setupMR() {
     // left stick = fine C-arm control, full push 10 degrees per second. One movement at a time.
     // Up lifts the detector; right swings it to the foot (his right when he stands lateral to the leg)
     app.stick = dt => {
-      const s = xr.controllers.find(c => c.source?.handedness === 'left'), ax = s?.source.gamepad?.axes;
-      if (!ax || ax.length < 4 || s.moving || carm.grab) return;
-      if (xr.calib.tune) { xr.calib.nudge(ax[2], -ax[3], dt, cam); return; } // the stick tunes the rod, not the C-arm
+      const axes = hand => { const s = xr.controllers.find(c => c.source?.handedness === hand), a = s?.source.gamepad?.axes; return a?.length >= 4 && !s.moving ? a : null; };
+      const tune = xr.calib.tune && axes('right'), ax = axes('left');
+      if (tune) xr.calib.nudge(tune[2], -tune[3], dt, cam); // right stick = fine-tune the rod in the same hand
+      if (!ax || carm.grab) return;
       const k = Math.abs(ax[2]) > Math.abs(ax[3]) ? 'wig' : 'orbit', v = k === 'wig' ? -ax[2] : ax[3];
       if (Math.abs(v) > 0.2) carm.set({ [k]: carm.state[k] + v * 10 * dt });
     };

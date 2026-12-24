@@ -19,6 +19,7 @@ export class RodCalib {
 
   arm(kind) {
     this.cap = null; this.tune = false;
+    for (const c of this.xr.controllers) this.xr.drop(c); // a held C-arm would swallow the trigger
     if (kind === 'axis' && !this.read()) { this.armed = false; this.say('Set the rod tip first'); return; }
     this.armed = this.armed === kind ? false : kind;
     this.say(!this.armed ? 'Rod calibration cancelled' : kind === 'tip' ? 'Tip in dent, trigger, rotate 5 s' : 'Rod in hole, trigger, slide 5 s');
@@ -26,12 +27,15 @@ export class RodCalib {
 
   right() { return this.xr.controllers.find(c => c.source?.handedness === 'right' && !c.source.hand); }
 
+  /** the rod hand is calibrating or tuning: it must not grab the C-arm or the monitor */
+  uses(state) { return !!(this.armed || this.cap || this.tune) && state === this.right(); }
+
   /** fine-tune button: off, tip, axis, off */
   nextTune() {
     const a = this.read();
     this.armed = false; this.cap = null;
     this.tune = !a ? false : !this.tune ? 'tip' : this.tune === 'tip' && a.length === 8 ? 'axis' : false;
-    this.say(!a ? 'Set the rod tip first' : this.tune === 'tip' ? 'Left stick moves the yellow ball' : this.tune ? 'Left stick tilts the yellow line' : 'Fine-tune off');
+    this.say(!a ? 'Set the rod tip first' : this.tune === 'tip' ? 'Right stick moves the yellow ball' : this.tune ? 'Right stick tilts the yellow line' : 'Fine-tune off');
   }
 
   /** stick (x right, y up, as he sees it) moves the tip, or tilts the line about the tip. Full push: 3 mm or 2 degrees per second */
@@ -100,7 +104,7 @@ export class RodCalib {
     const c = this.cap;
     if (!c) return;
     const g = c.state.grip;
-    c.samples.push({ q: g.quaternion.clone(), p: g.position.clone() });
+    if (g.visible) c.samples.push({ q: g.quaternion.clone(), p: g.position.clone() }); // not visible = tracking lost
     c.t += dt;
     const left = Math.ceil(SECONDS - c.t), m = `${c.kind === 'tip' ? 'Rotating' : 'Sliding'}… ${left} s`;
     if (left > 0 && this.msg !== m) this.say(m);
@@ -109,6 +113,7 @@ export class RodCalib {
 
   solve(state, samples) {
     // unknowns x = [t (tip in controller frame), P (pivot in rig frame)]; rows R t - P = -p
+    if (samples.length < 30) { this.fail(state, 'Tracking lost. Tap Tip to redo'); return; }
     const M = Array.from({ length: 6 }, () => new Array(7).fill(0));
     const R = new THREE.Matrix3(), m4 = new THREE.Matrix4();
     let maxAng = 0;
@@ -128,27 +133,27 @@ export class RodCalib {
       }
     }
     const x = gauss(M);
-    if (samples.length < 30 || maxAng < 0.5 || !x) { this.fail(state, 'Rotate more. Try again'); return; }
+    if (maxAng < 0.5 || !x) { this.fail(state, 'Rotate more. Tap Tip to redo'); return; }
     const t = new THREE.Vector3(x[0], x[1], x[2]), P = new THREE.Vector3(x[3], x[4], x[5]);
     let ss = 0;
     for (const { q, p } of samples) ss += t.clone().applyQuaternion(q).add(p).distanceToSquared(P);
     const rms = Math.sqrt(ss / samples.length) * 1000;
-    if (!(t.length() <= 0.6)) { this.fail(state, `Tip moved (${rms.toFixed(1)} mm). Try again`); return; } // over 60 cm from the hand = wrong
+    if (!(t.length() <= 0.6)) { this.fail(state, 'Tilt all ways. Tap Tip to redo'); return; } // over 60 cm from the hand = wrong
     this.save(state, [...t.toArray(), rms]);
-    this.say(rms > 2 ? `Tip saved, HIGH error ${rms.toFixed(1)} mm` : `Tip saved: ${(t.length() * 100).toFixed(1)} cm, error ${rms.toFixed(1)} mm`);
+    this.say(rms > 2 ? `HIGH error ${rms.toFixed(1)} mm. Tap Tip to redo` : `Tip saved: ${(t.length() * 100).toFixed(1)} cm, error ${rms.toFixed(1)} mm`);
   }
 
   /** the tip path in the hole is a straight line = the rod direction */
   solveAxis(state, samples) {
     const t = this.load(state), fit = fitLine(samples.map(({ q, p }) => t.clone().applyQuaternion(q).add(p)));
-    if (!fit || fit.range < 0.02) { this.fail(state, 'Slide more, 5 cm is best. Try again'); return; }
+    if (!fit || fit.range < 0.02) { this.fail(state, 'Slide 5 cm. Tap Axis to redo'); return; }
     const d = new THREE.Vector3(), qi = new THREE.Quaternion();
     for (const { q } of samples) d.add(fit.dir.clone().applyQuaternion(qi.copy(q).invert()));
     d.normalize();
     if (d.dot(t) < 0) d.negate(); // from the controller towards the tip
     const deg = THREE.MathUtils.radToDeg(Math.atan2(2 * fit.rms, fit.range));
     this.save(state, [...this.read(this.hand(state)).slice(0, 4), ...d.toArray(), deg]);
-    this.say(deg > 2 ? `Axis saved, HIGH error ${deg.toFixed(1)}°` : `Axis saved: slide ${(fit.range * 100).toFixed(1)} cm, error ${deg.toFixed(1)}°`);
+    this.say(deg > 2 ? `HIGH error ${deg.toFixed(1)}°. Tap Axis to redo` : `Axis saved: slide ${(fit.range * 100).toFixed(1)} cm, error ${deg.toFixed(1)}°`);
   }
 
   fail(state, m) {
@@ -159,11 +164,13 @@ export class RodCalib {
 
   /** small yellow ball at the calibrated rod tip; thin yellow line, 15 cm, along the calibrated axis */
   showMarker(state) {
+    const old = this.markers.get(state.grip);
+    if (old && state.source && old.userData.hand !== this.hand(state)) { old.removeFromParent(); this.markers.delete(state.grip); } // the headset swapped the controllers
     if (!state.source || this.markers.has(state.grip)) return;
     if (!this.load(state)) return;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.004, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
     if (this.loadDir(state)) ball.add(new THREE.Mesh(new THREE.CylinderGeometry(0.001, 0.001, 0.15, 8), ball.material));
-    this.place(state, ball);
+    this.place(state, ball); ball.userData.hand = this.hand(state);
     state.grip.add(ball);
     this.markers.set(state.grip, ball);
   }

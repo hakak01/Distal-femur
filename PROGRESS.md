@@ -7,7 +7,8 @@
 - X-ray picture is now fixed to the detector (carm.js `projection`): no jump at 45° orbit; lateral shows hip up, front of thigh left. To be tested.
 - Phase 3a part 1: "Tip" button in the headset (`app.xr.calib`, js/calib.js): tip in a dent, trigger, rotate 5 s; saved at any error (over 2 mm marked HIGH); error stays on the button; yellow ball = tip. Not yet tested on a Quest.
 - Phase 3a part 2: "Axis" button beside "Tip" (js/calib.js `solveAxis`): rod in a tight straight hole, trigger, slide 5 s; saved at any error (over 2° marked HIGH); thin yellow line = axis. A new tip clears the axis. Not yet tested on a Quest.
-- Fine-tune: "Tune" button (off, tip, axis; js/calib.js `nudge`): left stick moves the ball 3 mm/s or tilts the line 2°/s, as he sees it; button then says "tuned". While on, the stick does not move the C-arm. Not yet tested on a Quest.
+- Fine-tune: "Tune" button (off, tip, axis; js/calib.js `nudge`): right stick (rod hand) moves the ball 3 mm/s or tilts the line 2°/s, as he sees it; button then says "tuned". Left stick still moves the C-arm. Not yet tested on a Quest.
+- He could not redo a calibration after a high error. Fixed: while calibrating or tuning, the rod hand no longer grabs the C-arm or monitor (`calib.uses`), a held grip was blocking the trigger; frames with lost tracking are skipped. To be confirmed on the Quest.
 - Skin button (page and headset): off, faint, solid.
 
 ## Current step

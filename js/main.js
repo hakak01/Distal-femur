@@ -159,7 +159,8 @@ async function setupMR() {
       btn(0, 'X-ray', tap('shoot'), { color: '#2f6fb3' }), btn(1, 'Live', tap('live'), { active: () => app.live }), btn(2, () => $('mag').textContent, tap('mag')),
       btn(3, 'AP', tap('ap')), btn(4, 'Lateral', tap('lat')), btn(5, 'Hints', tap('hints'), { active: () => app.hints }),
       btn(6, () => $('skin').textContent, tap('skin')), btn(7, 'New case', tap('new')), btn(8, 'Exit MR', () => xr.exit(), { color: '#7a2f2f' }),
-      btn(9, () => `Rod tip: ${cal()?.err() ?? ''}`, () => cal().arm(), { w: 185, size: 20, active: () => cal()?.armed || cal()?.cap }),
+      btn(9, () => `Rod tip: ${cal()?.err() ?? ''}`, () => cal().arm('tip'), { w: 185, size: 20, active: () => (cal()?.armed || cal()?.cap?.kind) === 'tip' }),
+      btn(10, () => `Rod axis: ${cal()?.axisErr() ?? ''}`, () => cal().arm('axis'), { x: 205, w: 185, size: 20, active: () => (cal()?.armed || cal()?.cap?.kind) === 'axis' }),
       { type: 'label', x: 14, y: 376, w: 372, h: 28, size: 21, label: () => cal()?.msg ?? '' }] });
     panel.mesh.position.y = -0.415; panel.mesh.visible = false;
     screen.userData.moveRoot = panel.mesh.userData.moveRoot = monitor; monitor.add(screen, panel.mesh);

@@ -16,7 +16,7 @@ js/nail.js, js/drill.js, js/drr.js, tools/test_nail.mjs, assets/. If one must ch
 
 # Frame
 Limb: mm, +x patient left, +y anterior, +z inferior; origin = joint line between the condyles. Right leg, so lateral = -x.
-World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (scale 0.001, no rotation).
+World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (scale 0.001; it is turned only by js/leg.js, so always use limb.matrixWorld). The C-arm never moves with the limb.
 
 # File map
 - nail.json: all nail, drill and screw sizes. The only place to change them.
@@ -26,6 +26,7 @@ World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (
 - js/drr.js: X-ray from the CT; setNail(nail), shoot(screen, geom, metal, info), canvases.AP / .LAT.
 - js/carm.js: C-arm model and movements; set({orbit, wig, tilt, up, head, med}), projection(), mag.
 - js/block.js: Block: 3 touches place the leg on the thermocol block, nudges. It moves the rig, never the limb.
+- js/leg.js: LegTurn: two white balls turn the limb (rotation, abduction about the hip); straight(), show(on), grabbables().
 - js/steady.js: Steady: smooth(tip, dir, dt) calms hand shake; touch(task) rests the drill tip on the bone and slides it with the hand (held, gap). Used by `app.follow`.
 - js/assets.js: loadAssets, makeHU.
 - Copied from hakak01/hip-fracture-vr, NOT connected yet: js/xr.js (enter/exit, controllers, place on table), js/panel.js (in-headset buttons), js/calib.js (rod-tip calibration), js/audio.js (drill sound), js/room.js.

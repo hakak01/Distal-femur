@@ -6,6 +6,7 @@ import { CArm } from './carm.js';
 import { DRR } from './drr.js';
 import { buildNail, holeView, circleHint, V } from './nail.js';
 import { DrillTask } from './drill.js';
+import { LegTurn } from './leg.js';
 
 const $ = id => document.getElementById(id);
 const TABLE = 0.92;
@@ -26,6 +27,7 @@ const cam = new THREE.PerspectiveCamera(45, 1, 0.01, 20);
 const rig = new THREE.Group(); rig.add(cam); scene.add(rig); // moves the user in MR
 const limb = new THREE.Group(); limb.scale.setScalar(0.001); limb.position.set(0, TABLE + 0.1, 0); scene.add(limb);
 limb.add(gltf.scene); limb.updateMatrixWorld(true);
+const leg = app.leg = new LegTurn(limb); // turns the limb by hand in MR
 const boneMat = new THREE.MeshStandardMaterial({ color: 0xead9b8, roughness: 0.6, transparent: true, opacity: 0.55 });
 const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4a088, transparent: true, opacity: 0.18, depthWrite: false });
 gltf.scene.traverse(o => { if (o.isMesh) { o.geometry.computeVertexNormals(); o.material = o.name === 'skin' ? skinMat : boneMat; if (o.name === 'skin') o.renderOrder = 2; } });
@@ -60,7 +62,8 @@ app.bestHole = () => app.nail.holes.map((_, i) => ({ i, ...holeView(app.nail, i,
 
 app.shoot = () => {
   if (drr.busy) return;
-  const p = carm.projection(), dir = v => v.clone().multiplyScalar(p.radius * 1000); // frames are parallel, so directions carry over
+  const p = carm.projection(), turn = limb.getWorldQuaternion(new THREE.Quaternion()).invert(); // the C-arm stays in the room, the leg may be turned
+  const dir = v => v.clone().applyQuaternion(turn).multiplyScalar(p.radius * 1000);
   app.shots += app.live ? 0 : 1; app.seconds += app.live ? 0.2 : 0.5;
   app.lastView = app.nail.holes.map((_, i) => holeView(app.nail, i, toMM(p.src).toArray()));
   drr.shoot(p.screen, { src: toMM(p.src), det: toMM(p.det), U: dir(p.u), V: dir(p.v) },
@@ -72,6 +75,7 @@ drr.onImage = view => { app.view = view; $('xray').getContext('2d').drawImage(dr
 
 // ---------- case ----------
 app.newCase = (rot = (Math.random() * 2 - 1) * nailCfg.maxRotationDeg) => {
+  leg.straight(); if (app.xr?.calib) app.xr.calib.msg = ''; // no old leg angle on the panel
   app.nail = buildNail(nailCfg, meta.canalCentreline, rot);
   app.task = new DrillTask(app.nail, hu); app.err = '';
   app.shots = 0; app.seconds = 0; app.t0 = performance.now(); app.msg = 'New case. The nail has a hidden twist.\nFind the perfect circle, then drill.';
@@ -220,10 +224,12 @@ async function setupMR() {
     });
     const handles = [handle('ring', 0.26, out => carm.ringWorld(out), p => carm.grabRing(p)),
       handle('tube', 0.24, out => carm.ringWorld(out, 'tube'), p => carm.grabRing(p, 'tube')), handle('bar', 0.16, out => carm.barWorld(out), p => carm.grabBar(p))];
-    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => handles, () => [screen]);
+    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => app.task.depth > 0 ? handles : [...handles, ...balls], () => [screen]); // drill in the bone: the leg cannot be turned
     xr.calib = new RodCalib(xr); xr.calib.onChange = status;
-    // the block face = plane x -26 mm, centre y 19, z -75. The rig (he and the real room) moves, not the limb: the C-arm and X-ray need an unrotated limb
+    const balls = leg.grabbables(t => { app.msg = xr.calib.msg = t; status(); }, (s, a, ms) => xr.pulse(s, a, ms));
+    // the block face = plane x -26 mm, centre y 19, z -75. The rig (he and the real room) moves, not the limb; a leg turned by the white balls goes back to straight, on the block
     xr.calib.block = new Block(xr.calib, (c, q) => {
+      leg.straight();
       rig.attach(monitor); // the monitor stays where it is in the room
       rig.quaternion.copy(q).invert();
       rig.position.set(-26, 19, -75).applyMatrix4(limb.matrixWorld).sub(c.applyQuaternion(rig.quaternion));
@@ -242,7 +248,7 @@ async function setupMR() {
     // Right trigger = drill motor (a press that starts on a panel button does not count). Right A = screw, B = pull out; left X = X-ray, Y = Lateral
     let motor = false, target = 0, load = 0, wait = 0; const was = {}; // target = load now, load = smoothed, wait = s until the next buzz
     const drillHand = s => s === xr.calib.right() && !!xr.calib.loadDir(s);
-    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0 || s.near?.id === 'carm-tube'); // then this hand cannot grab the C-arm or the monitor
+    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0 || /tube|leg/.test(s.near?.id)); // then this hand cannot grab the C-arm, the leg or the monitor
     const tell = m => { app.msg = xr.calib.msg = m; status(); };
     app.buttons = () => {
       const pressed = (hand, i) => { // true once per press
@@ -310,7 +316,7 @@ async function setupMR() {
     const home = new THREE.Vector3(-0.6, 0, 0.45);
     xr.setHome(home, Math.atan2(home.x, home.z + 0.07));
     const show = on => { // on = in the headset
-      carm.c.visible = carm.support.visible = monitor.visible = panel.mesh.visible = on;
+      carm.c.visible = carm.support.visible = monitor.visible = panel.mesh.visible = on; leg.show(on);
       if (on) page.skin = app.skin;
       setSkin(on ? 'off' : page.skin); scene.background = on ? null : pageBackground;
     };
@@ -324,7 +330,7 @@ async function setupMR() {
       xr.calib.block.restore(); panel.draw();
     };
     xr.onEnd = () => { // put the page view back
-      stopMotor(); show(false); controls.enabled = true;
+      stopMotor(); show(false); leg.straight(); controls.enabled = true;
       if (!app.task.locked) aimFromSliders(); // the drill goes back to the page sliders
       carm.release(); for (const k in cs) cs[k].set(carm.state[k]); // page sliders follow the C-arm
       rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);

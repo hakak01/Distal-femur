@@ -17,9 +17,10 @@
 - C-arm grab (his request, js/carm.js `grabRing`, `dragTo`): second blue ring on the X-ray tube, which is on his side in the lateral. Near lateral: hand up/down = roll (orbit), hand to hip/foot = swing in the coronal plane (wig-wag), tilt stays. Near AP: roll and tilt. The calibrated rod hand cannot grab the tube, the left hand can. Not yet tested on a Quest.
 - Leg turn (his request, js/leg.js): two white balls on white lines, MR only: in front of the leg = rotation (60° each way), lateral side = abduction 30° / adduction 20° about the hip (hip taken 420 mm above the joint line). The C-arm and X-ray stay fixed in the room; the picture changes at the next X-ray or with Live. New case, Block and Exit MR put the leg straight. Off while the drill is in bone; the calibrated rod hand cannot grab them. Not yet tested on a Quest.
 - Phase 6 step 1 (SPEC.md): start page with two buttons; Sawbone page shows his scan (right femur, checked: not mirrored) with the nail inside. X-ray and drill already work on it with a first guess of cortex and marrow. Checked by script only, page not yet opened in a browser.
+- Phase 6 step 3 (js/match.js): on the Sawbone page the "Block" button is "Match": the twin floats 35 cm up with 5 dots (C-arm hidden), he touches the same spots on the real bone. Dots 1-4 fit, dot 5 beside the nail holes only tests; both errors in mm on the panel, over 3 mm = HIGH, over 10 mm = refused. Saved (`dlt.match`), "Fit" nudges work. Block page unchanged in use. Only syntax checked: the fit maths has not been run yet.
 ## Current step
 He tests the tube ring and the white balls first: Lateral, Live on, make both holes round with the C-arm, then with the leg. Then the sliding tip (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block, drill, feel, sound, bending text, error line.
-Sawbone: he checks the page and the X-ray on the phone. Next: Phase 6 step 2 or 3, his choice; then Phase 5, result card.
+Sawbone: he tests Match on the Quest (Tip first), and the page and X-ray. Next: Phase 6 step 4 (touch only: depth by trigger) or step 2 (X-ray tuning), his choice; then Phase 5, result card.
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.

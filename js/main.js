@@ -189,7 +189,7 @@ async function setupMR() {
     const { XRSystem, arSupported } = await import('./xr.js');
     const { Panel } = await import('./panel.js');
     const { RodCalib } = await import('./calib.js');
-    const { Block } = await import('./block.js');
+    const { Block, FACE } = await import('./block.js'), { Match } = await import('./match.js');
     const hand = new (await import('./steady.js')).Steady();
     const sounds = new (await import('./audio.js')).Sounds();
     if (!await arSupported()) { $('mr').onclick = () => say('MR is not available here. Open this page in the Quest browser.'); return; }
@@ -208,7 +208,7 @@ async function setupMR() {
       btn(9, () => `Tip: ${cal()?.err() ?? ''}`, () => cal().arm('tip'), { size: 19, active: () => (cal()?.armed || cal()?.cap?.kind) === 'tip' }),
       btn(10, () => `Axis: ${cal()?.axisErr() ?? ''}`, () => cal().arm('axis'), { size: 19, active: () => (cal()?.armed || cal()?.cap?.kind) === 'axis' }),
       btn(11, () => `Tune: ${cal()?.tune || 'off'}`, () => cal().nextTune(), { size: 19, active: () => cal()?.tune }),
-      btn(12, () => `Block: ${blk()?.label() ?? ''}`, () => cal().arm('block'), { size: 17, active: () => (cal()?.armed || cal()?.cap?.kind) === 'block' }),
+      btn(12, () => `${SAW ? 'Match' : 'Block'}: ${blk()?.label() ?? ''}`, () => cal().arm('block'), { size: 17, active: () => (cal()?.armed || cal()?.cap?.kind) === 'block' }),
       btn(13, () => `Fit: ${blk()?.name() ?? ''}`, () => blk().nextAxis(), { size: 17 }),
       btn(14, () => blk()?.side(-1) ?? '', () => blk().nudge(-1), { size: 14, w: 57 }), btn(14, () => blk()?.side(1) ?? '', () => blk().nudge(1), { size: 14, x: 333, w: 57 }),
       { type: 'label', x: 14, y: 452, w: 372, h: 28, size: 21, label: () => app.bend ? 'Drill bending. Straighten the rod' : cal()?.msg ?? '', get color() { return app.bend ? '#ff6b5e' : null; } },
@@ -226,17 +226,19 @@ async function setupMR() {
     });
     const handles = [handle('ring', 0.26, out => carm.ringWorld(out), p => carm.grabRing(p)),
       handle('tube', 0.24, out => carm.ringWorld(out, 'tube'), p => carm.grabRing(p, 'tube')), handle('bar', 0.16, out => carm.barWorld(out), p => carm.grabBar(p))];
-    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => app.task.depth > 0 ? handles : [...handles, ...balls], () => [screen]); // drill in the bone: the leg cannot be turned
+    const xr = app.xr = new XRSystem(renderer, rig, cam, () => [panel], () => xr.calib.block.on ? [] : app.task.depth > 0 ? handles : [...handles, ...balls], () => [screen]); // drill in the bone: the leg cannot be turned
     xr.calib = new RodCalib(xr); xr.calib.onChange = status;
     const balls = leg.grabbables(t => { app.msg = xr.calib.msg = t; status(); }, (s, a, ms) => xr.pulse(s, a, ms));
-    // the block face = plane x -26 mm, centre y 19, z -75. The rig (he and the real room) moves, not the limb; a leg turned by the white balls goes back to straight, on the block
-    xr.calib.block = new Block(xr.calib, (c, q) => {
-      leg.straight();
-      rig.attach(monitor); // the monitor stays where it is in the room
+    // FACE = centre of the block face. The rig (he and the real room) moves, not the limb; a leg turned by the white balls goes back to straight, on the block
+    const moveRig = move => { leg.straight(); rig.attach(monitor); move(); rig.updateMatrixWorld(true); scene.attach(monitor); }; // the monitor stays where it is in the room
+    const place = (c, q) => moveRig(() => {
       rig.quaternion.copy(q).invert();
-      rig.position.set(-26, 19, -75).applyMatrix4(limb.matrixWorld).sub(c.applyQuaternion(rig.quaternion));
-      rig.updateMatrixWorld(true); scene.attach(monitor);
-    }, () => rig.worldToLocal(cam.getWorldPosition(new THREE.Vector3())));
+      rig.position.set(...FACE).applyMatrix4(limb.matrixWorld).sub(c.applyQuaternion(rig.quaternion));
+    }), head = () => rig.worldToLocal(cam.getWorldPosition(new THREE.Vector3()));
+    xr.calib.block = !SAW ? new Block(xr.calib, place, head) : new Match(xr.calib, place, head, limb, meta.scale, on => {
+      carm.root.visible = !on; leg.show(!on);
+      moveRig(() => { xr.goHome(); if (on) rig.position.y -= 0.35; }); // the twin floats 35 cm higher, clear of the real bone
+    });
     // left stick = fine C-arm control, full push 10 degrees per second. One movement at a time.
     // Up lifts the detector; right swings it to the foot (his right when he stands lateral to the leg)
     app.stick = dt => {
@@ -332,6 +334,7 @@ async function setupMR() {
       xr.calib.block.restore(); panel.draw();
     };
     xr.onEnd = () => { // put the page view back
+      if (xr.calib.block.on) { xr.calib.armed = false; xr.calib.cap = null; xr.calib.block.show(false); } // Match not finished
       stopMotor(); show(false); leg.straight(); controls.enabled = true;
       if (!app.task.locked) aimFromSliders(); // the drill goes back to the page sliders
       carm.release(); for (const k in cs) cs[k].set(carm.state[k]); // page sliders follow the C-arm

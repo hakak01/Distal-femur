@@ -10,7 +10,7 @@ export class RodCalib {
   constructor(xr) {
     this.xr = xr;
     this.armed = false;       // false, 'tip', 'axis' or 'block'
-    this.block = null;        // js/block.js, set by main.js
+    this.block = null;        // js/block.js, or js/match.js on the sawbone page; set by main.js
     this.tune = false;        // fine-tune by stick: false, 'tip' or 'axis'
     this.cap = null;          // { kind, state, samples: [{q, p}], t }
     this.msg = '';
@@ -103,12 +103,13 @@ export class RodCalib {
 
   update(dt) {
     for (const s of this.xr.controllers) this.showMarker(s);
+    this.block.show?.(this.armed === 'block' || this.cap?.kind === 'block'); // the dots of Match
     const c = this.cap;
     if (!c) return;
     const g = c.state.grip;
     if (g.visible) c.samples.push({ q: g.quaternion.clone(), p: g.position.clone() }); // not visible = tracking lost
     c.t += dt;
-    if (c.kind === 'block') { // one touch = half a second; stays armed until all 3 are done
+    if (c.kind === 'block') { // one touch = half a second; stays armed until all are done
       if (c.t < 0.5) return;
       const t = this.load(c.state); this.cap = null;
       if (this.block.touch(c.state, c.samples.map(({ q, p }) => t.clone().applyQuaternion(q).add(p)))) this.armed = 'block';

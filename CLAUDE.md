@@ -26,6 +26,7 @@ World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (
 - js/drr.js: X-ray from the CT; setNail(nail), shoot(screen, geom, metal, info), canvases.AP / .LAT.
 - js/carm.js: C-arm model and movements; set({orbit, wig, tilt, up, head, med}), projection(), mag.
 - js/block.js: Block: 3 touches place the leg on the thermocol block, nudges. It moves the rig, never the limb.
+- js/match.js: Match (extends Block, sawbone page only): 4 dots place the twin on the real sawbone, dot 5 tests it. Dot places at the top of the file.
 - js/leg.js: LegTurn: two white balls turn the limb (rotation, abduction about the hip); straight(), show(on), grabbables().
 - js/steady.js: Steady: smooth(tip, dir, dt) calms hand shake; touch(task) rests the drill tip on the bone and slides it with the hand (held, gap). Used by `app.follow`.
 - js/assets.js: loadAssets, makeHU.

@@ -23,7 +23,6 @@
 ## Current step
 He tests the tube ring and the white balls first: Lateral, Live on, make both holes round with the C-arm, then with the leg. Then the sticking tip and grip slide (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block, drill, feel, sound, bending text, error line.
 Sawbone: he tests on the Quest: Tip, Axis, Match, then touch and hold the trigger to drill; also the page and X-ray. Next: Phase 6 step 2 (X-ray tuning, needs what he saw), then Phase 5 part 2, levels Easy / Normal.
-
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.
 - Sawbone: true width across the condyles and length in mm (scan says 76.7 and about 200). Easy check: his two front pencil dots are 84 mm apart in the scan. If different, set SCALE in tools/build_sawbone.py and run it again.

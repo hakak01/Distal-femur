@@ -252,7 +252,7 @@ async function setupMR() {
     // Right trigger = drill motor (a press that starts on a panel button does not count). Right A = screw, B = pull out; left X = X-ray, Y = Lateral
     let motor = false, target = 0, load = 0, wait = 0; const was = {}; // target = load now, load = smoothed, wait = s until the next buzz
     const drillHand = s => s === xr.calib.right() && !!xr.calib.loadDir(s);
-    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0 || /tube|leg/.test(s.near?.id)); // then this hand cannot grab the C-arm, the leg or the monitor
+    xr.keep = (s, by) => drillHand(s) && (by === 'select' || motor || app.task.depth > 0 || hand.held || /tube|leg/.test(s.near?.id)); // then this hand cannot grab the C-arm, the leg or the monitor
     const tell = m => { app.msg = xr.calib.msg = m; status(); };
     app.buttons = () => {
       const pressed = (hand, i) => { // true once per press
@@ -268,7 +268,7 @@ async function setupMR() {
       if (out) { motor = false; app.task.advance(-999); drawMetal(); tell('Drill pulled out'); } // press the trigger again for a new hole
       else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
     };
-    // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip rests on the cortex and slides with the hand (js/steady.js).
+    // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip sticks to the cortex and only the angle follows; right grip held = it slides (js/steady.js).
     // Once drilling, the push of the rod along the line, from where the motor started, sets the depth.
     // Sawbone: the rod only touches the real bone and cannot go in, so the depth grows by itself, 12 mm/s, while the motor runs and the tip stays on the bone
     app.follow = dt => {
@@ -279,7 +279,7 @@ async function setupMR() {
       const { tip, dir: aim } = hand;
       if (!task.locked && !(motor && task.depth > 0)) {
         const before = hand.held;
-        task.aim(busy ? tip : hand.touch(task), aim);
+        task.aim(busy ? tip : hand.touch(task, !!s.source?.gamepad?.buttons[1]?.pressed && !s.held && !s.moving), aim);
         if (busy) hand.held = null;
         else if (hand.held && hand.held !== before) { xr.pulse(s, 0.8, 80); sounds.click(); wait = 0.2; } // the tip has just touched bone
         placeDrill(task.tip, task.dir);
@@ -291,7 +291,7 @@ async function setupMR() {
       if (h && task.locked) h.used = h.at;
       const old = h?.used && V.len(V.sub(h.at, h.used)) < 5; // still at the old hole: show its result, not "on bone"
       const lift = SAW && motor && task.depth > 0 && !task.done && !!h?.start && V.dot(V.sub(h.start, tip), task.line.d) > 4; // mm the rod has come off the real bone
-      const text = lift ? 'Off the bone. Touch it again' : busy || task.depth > 0 || old ? '' : h ? 'ON BONE. Hold trigger to drill' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
+      const text = lift ? 'Off the bone. Touch it again' : busy || task.depth > 0 || old ? '' : h ? 'ON BONE. Grip slides, trigger drills' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
       frame.visible = !!h;
       if (text !== app.touch) { app.touch = text; panel.draw(); }
       // rod off the drilled line by over 3 mm or 5 degrees: no advance until it is back

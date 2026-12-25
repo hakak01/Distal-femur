@@ -1,11 +1,11 @@
 // Match (MR, sawbone page, used instead of Block): the twin floats up with 5 dots; he touches the same spots on the real bone with the rod tip.
-// Dots 1-4 place the twin on the real bone (best rigid fit; the rig moves, never the limb). Dot 5, beside the nail holes, is not in the fit: it tests it.
+// Dots 1-4 place the twin on the real bone (best rigid fit; the rig moves, never the limb). Dot 5, on the lateral shaft 13 mm above the upper nail hole, is not in the fit: it tests it.
 import * as THREE from 'three';
 import { Block, FACE } from './block.js';
 
-/** points on sawbone/bone.glb: limb frame, mm, for SCALE 1 */
-const MARKS = [['lateral epicondyle', -38.3, -0.8, -24.7], ['medial epicondyle', 38.3, -4, -24.2], ['top of lateral trochlea', -21.9, 37.6, -26.1],
-  ['lateral shaft near cut end', -33.5, 25, -183], ['lateral side at nail holes', -28.8, 18.9, -76.2]];
+/** the owner's 5 pencil dots on the real sawbone, placed on the scan from his 3 photos (25 Dec 2026, about 1 mm): limb frame, mm, for SCALE 1 */
+const MARKS = [['lateral epicondyle', -37.5, 1.8, -26], ['medial side', 37.6, 10.4, -20.2], ['front of lateral condyle', -21.1, 35.7, -32.4],
+  ['front of shaft', -13.8, 36.8, -116.5], ['lateral side of shaft', -29, 21.8, -98]];
 
 export class Match extends Block {
   /** view(on): main.js lifts the twin clear of the real bone and hides the C-arm while he touches */

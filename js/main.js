@@ -41,7 +41,7 @@ function setSkin(k) {
 }
 $('skin').onclick = () => setSkin({ off: 'faint', faint: 'solid', solid: 'off' }[app.skin]);
 setSkin('faint');
-if (SAW) { $('skin').hidden = true; $('title').textContent = 'Distal Locking Trainer: Sawbone'; $('source').textContent = 'Bone: Kiri scan of your sawbone; the cortex and marrow inside are made up.'; }
+if (SAW) { $('title').textContent = 'Distal Locking Trainer: Sawbone'; $('source').textContent = 'Bone: Kiri scan of your sawbone; the inside, skin, muscle, patella and tibia are made up.'; }
 const toMM = v => v.clone().applyMatrix4(limb.matrixWorld.clone().invert());
 const steel = new THREE.MeshStandardMaterial({ color: 0xaab4bc, roughness: 0.3, metalness: 0.7 });
 const metalGroup = new THREE.Group(), nailGroup = new THREE.Group(); limb.add(metalGroup, nailGroup);

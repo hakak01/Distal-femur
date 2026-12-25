@@ -1,6 +1,6 @@
 // Loads meta.json, nail.json, anatomy.glb and the CT volume.
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const V = '?v=1'; // change when assets/ct changes
+const V = '?v=2'; // change when assets/ct or sawbone changes
 
 export async function loadAssets(base = './assets/ct/') {
   const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(`Could not load ${u} (${r.status})`); return r; };

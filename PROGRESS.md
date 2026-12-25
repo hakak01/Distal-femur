@@ -18,13 +18,13 @@
 - Leg turn (his request, js/leg.js): two white balls on white lines, MR only: in front of the leg = rotation (60° each way), lateral side = abduction 30° / adduction 20° about the hip (hip taken 420 mm above the joint line). The C-arm and X-ray stay fixed in the room; the picture changes at the next X-ray or with Live. New case, Block and Exit MR put the leg straight. Off while the drill is in bone; the calibrated rod hand cannot grab them. Not yet tested on a Quest.
 - Phase 6 step 1 (SPEC.md): start page with two buttons; Sawbone page shows his scan (right femur, checked: not mirrored) with the nail inside. X-ray and drill already work on it with a first guess of cortex and marrow. Checked by script only, page not yet opened in a browser.
 - Phase 6 step 3 (js/match.js): on the Sawbone page the "Block" button is "Match": the twin floats 35 cm up with 5 dots (C-arm hidden), he touches the same spots on the real bone. Dots 1-4 fit, dot 5 (lateral shaft, 13 mm above the upper hole) only tests; the places are his own pencil dots, found on the scan from 3 photos (about 1 mm; medial one least sure, the scan is about 1 mm off there); both errors in mm on the panel, over 3 mm = HIGH, over 10 mm = refused. Saved (`dlt.match`), "Fit" nudges work. Block page unchanged in use. Only syntax checked: the fit maths has not been run yet.
+- Phase 6 step 4 (`app.follow`, `SAW`): on the Sawbone page the rod only touches the bone; the depth grows by itself (12 mm/s) while the right trigger is held. Rod over 4 mm off the bone = "Off the bone. Touch it again" and the drill waits; over 3 mm sideways or 5° = "Drill bending", as before. Block page still drills by push. Checked by code only, not yet tested on a Quest.
 ## Current step
 He tests the tube ring and the white balls first: Lateral, Live on, make both holes round with the C-arm, then with the leg. Then the sliding tip (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block, drill, feel, sound, bending text, error line.
-Sawbone: he tests Match on the Quest (Tip first), and the page and X-ray. Next: Phase 6 step 4 (touch only: depth by trigger) or step 2 (X-ray tuning), his choice; then Phase 5, result card.
+Sawbone: he tests on the Quest: Tip, Axis, Match, then touch and hold the trigger to drill; also the page and X-ray. Next: Phase 6 step 2 (X-ray tuning, needs what he saw), then Phase 5, result card.
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.
 - Sawbone: true width across the condyles and length in mm (scan says 76.7 and about 200). Easy check: his two front pencil dots are 84 mm apart in the scan. If different, set SCALE in tools/build_sawbone.py and run it again.
 ## Known issues
-- The nail starts at the top of the scanned part, so its hip end is not shown.
-- A faint line across the nail on X-ray where two pieces join.
+- The nail starts at the top of the scanned part, so its hip end is not shown. A faint line across the nail on X-ray where two pieces join.

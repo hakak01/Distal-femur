@@ -269,7 +269,8 @@ async function setupMR() {
       else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
     };
     // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip rests on the cortex and slides with the hand (js/steady.js).
-    // Once drilling, the push of the rod along the line, from where the motor started, sets the depth
+    // Once drilling, the push of the rod along the line, from where the motor started, sets the depth.
+    // Sawbone: the rod only touches the real bone and cannot go in, so the depth grows by itself, 12 mm/s, while the motor runs and the tip stays on the bone
     app.follow = dt => {
       const s = xr.calib.right(), dir = s && xr.calib.loadDir(s), task = app.task; target = 0;
       if (!dir || !s.grip.visible) return; // not calibrated, or tracking lost: the drill stays where it was
@@ -289,15 +290,16 @@ async function setupMR() {
       else if (h && !task.locked) h.start = null;
       if (h && task.locked) h.used = h.at;
       const old = h?.used && V.len(V.sub(h.at, h.used)) < 5; // still at the old hole: show its result, not "on bone"
-      const text = busy || task.depth > 0 || old ? '' : h ? 'ON BONE. Hold trigger to drill' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
+      const lift = SAW && motor && task.depth > 0 && !task.done && !!h?.start && V.dot(V.sub(h.start, tip), task.line.d) > 4; // mm the rod has come off the real bone
+      const text = lift ? 'Off the bone. Touch it again' : busy || task.depth > 0 || old ? '' : h ? 'ON BONE. Hold trigger to drill' : hand.gap !== null && hand.gap <= 30 ? `${Math.ceil(hand.gap / 5) * 5} mm to bone` : '';
       frame.visible = !!h;
       if (text !== app.touch) { app.touch = text; panel.draw(); }
       // rod off the drilled line by over 3 mm or 5 degrees: no advance until it is back
       const off = h?.start && V.sub(tip, h.start), L = motor && task.depth > 0 && off && task.line, k = app.bend ? 0.8 : 1; // k: stops the text flickering at the limit
       const bend = !!L && (V.len(V.add(off, L.d, -V.dot(off, L.d))) > 3 * k || V.dot(aim, L.d) < Math.cos(5 * k * Math.PI / 180));
       if (bend !== !!app.bend) { app.bend = bend; status(); }
-      if (bend) return;
-      const mm = motor && off && task.line ? Math.min(12 * dt, V.dot(off, task.line.d) - task.depth) : 0;
+      if (bend || lift) return;
+      const mm = motor && off && task.line ? Math.min(12 * dt, SAW ? Infinity : V.dot(off, task.line.d) - task.depth) : 0;
       if (mm <= 0) return;
       const { event: e, load: hard } = app.drillBy(mm), d = task.done;
       target = d?.result === 'blocked' ? 1 : hard; // steel on steel

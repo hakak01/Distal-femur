@@ -43,7 +43,7 @@ His real right distal femur sawbone and its Kiri scan (3DModel.glb) laid over ea
 6.1 Start page and sawbone page. DONE.
 6.2 X-ray of the sawbone: tune the made-up cortex and marrow after he has seen it.
 6.3 WRITTEN, not yet tested. Match in the headset instead of Block: his own 5 pencil dots (lateral epicondyle, medial side, front of lateral condyle, front of shaft = fit; lateral shaft = test), shown as dots on the twin; he touches the same spots with the rod tip, the rig moves (never the limb), error in mm shown. The 5th touch, near the upper hole, tests the match, not only the fit error of the 4 marks. Optional later: slide the tip on the bone to refine.
-6.4 Touch only: the rod cannot go in, so depth grows with the trigger while the tip rests on the bone, not with the push.
+6.4 WRITTEN, not yet tested. Touch only: the rod cannot go in, so depth grows with the trigger while the tip rests on the bone, not with the push.
 
 ## Known limits to state in the help text
 Tracking is not sub-millimetre with a rod, so assistMm (nail.json) forgives 1 mm. Thermocol does not copy drill slip on cortex. Old holes in the block guide the rod: shift the block or use a fresh face, then redo the 3 touches.

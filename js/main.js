@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAssets, makeHU } from './assets.js';
 import { CArm } from './carm.js';
 import { DRR } from './drr.js';
+import { fitCT } from './ctfit.js';
 import { buildNail, holeView, circleHint, V } from './nail.js';
 import { DrillTask } from './drill.js';
 import { LegTurn } from './leg.js';
@@ -16,6 +17,7 @@ const app = window.app = { shots: 0, seconds: 0, live: false, hints: true, t0: 0
 const SAW = new URLSearchParams(location.search).get('bone') === 'sawbone'; // the start page picks the bone; sawbone/ is made by tools/build_sawbone.py
 const { meta, nailCfg, gltf, volume } = await loadAssets(SAW ? './sawbone/' : undefined).catch(e => { $('status').textContent = e.message; throw e; });
 const hu = makeHU(volume, meta.volume);
+let leg3d = null; if (SAW) { let m; gltf.scene.traverse(o => { if (o.isMesh) m = o; }); leg3d = fitCT(await loadAssets(), m); gltf.scene.add(leg3d.skin); } // X-ray and skin: the real CT leg in the shape of the sawbone
 
 // ---------- scene (metres; the limb group holds the mm patient frame) ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); // alpha: the real room shows through in MR
@@ -41,7 +43,7 @@ function setSkin(k) {
 }
 $('skin').onclick = () => setSkin({ off: 'faint', faint: 'solid', solid: 'off' }[app.skin]);
 setSkin('faint');
-if (SAW) { $('title').textContent = 'Distal Locking Trainer: Sawbone'; $('source').textContent = 'Bone: Kiri scan of your sawbone; the inside, skin, muscle, patella and tibia are made up.'; }
+if (SAW) { $('title').textContent = 'Distal Locking Trainer: Sawbone'; $('source').textContent = `Bone: Kiri scan of your sawbone. X-ray and skin: reshaped to your bone from ${$('source').textContent}`; }
 const toMM = v => v.clone().applyMatrix4(limb.matrixWorld.clone().invert());
 const steel = new THREE.MeshStandardMaterial({ color: 0xaab4bc, roughness: 0.3, metalness: 0.7 });
 const metalGroup = new THREE.Group(), nailGroup = new THREE.Group(); limb.add(metalGroup, nailGroup);
@@ -56,7 +58,7 @@ controls.target.set(0, TABLE + 0.115, -0.07); cam.position.set(-0.36, TABLE + 0.
 const carm = app.carm = new CArm(); scene.add(carm.root);
 carm.configure(new THREE.Vector3(0, 19, -75).applyMatrix4(limb.matrixWorld));
 carm.support.visible = false; carm.c.visible = false; // hidden on the phone page: they block the 3D view
-const drr = app.drr = new DRR(renderer, volume, meta);
+const drr = app.drr = new DRR(renderer, leg3d?.volume ?? volume, leg3d?.meta ?? meta);
 drr.sideLetter = 'R';
 
 /** source position in mm for the current C-arm pose */

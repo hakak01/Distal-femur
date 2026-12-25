@@ -31,6 +31,7 @@ World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (
 - js/steady.js: Steady: smooth(tip, dir, dt) calms hand shake; touch(task, slide) sticks the drill tip to the bone, only the angle follows; slide (right grip) moves it along the bone (held, gap). Used by `app.follow`.
 - js/result.js: result card and the last 20 cases (`dlt.results`); main.js `finish` calls it when every hole has a screw.
 - js/assets.js: loadAssets, makeHU.
+- js/ctfit.js: fitCT (sawbone page only): reshapes the CT leg to the sawbone scan, for its X-ray and skin.
 - Copied from hakak01/hip-fracture-vr, NOT connected yet: js/xr.js (enter/exit, controllers, place on table), js/panel.js (in-headset buttons), js/calib.js (rod-tip calibration), js/audio.js (drill sound), js/room.js.
 - sawbone/: digital twin (bone.glb, volume.gz, meta.json, same format as assets/ct), made by tools/build_sawbone.py from 3DModel.glb. Never edit by hand; SCALE and cortex are at the top of the script.
 - tools/build_assets.py: rebuilds assets/ct (already done).

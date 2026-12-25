@@ -29,6 +29,7 @@
   #status { min-height: 4.4em; background: #18232a; border-radius: 8px; padding: 10px 12px; white-space: pre-line; }
   h2 { font-size: 15px; margin: 6px 0 2px; color: #a9c3d2; }
   small { color: #93a7b3; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } th, td { text-align: left; vertical-align: top; padding: 6px 6px 6px 0; border-bottom: 1px solid #2b3a43; }
   @media (min-width: 800px) { .views { grid-template-columns: 1fr 1fr; } #view3d { aspect-ratio: 1; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } }
 </style>
 </head>
@@ -47,6 +48,9 @@
       <div class="row"><button id="hold">Hold to drill</button><button id="back">Pull out</button><button id="screw">Place screw</button><button id="new">New case</button></div>
     </section>
   </div>
+  <section><h2>Your last 20 cases (saved on this device)</h2>
+    <table><thead><tr><th>Case</th><th>Shots</th><th>Tries</th><th>Time</th><th>Worst error</th><th>Round, hole 1 / 2</th></tr></thead><tbody id="cases"></tbody></table>
+  </section>
   <small>For personal practice only, not for patient care. <span id="source">CT: VSDFullBody 019, Fischer 2023, CC BY-NC-SA 4.0.</span> Nail sizes in nail.json are placeholders.</small>
 </main>
 <script type="module" src="./js/main.js"></script>

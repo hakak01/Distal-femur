@@ -34,7 +34,7 @@ Test: touch the block. The virtual tip should sit on the bone within about 2 mm.
 4c. Locked line: if the rod leaves the line by more than 3 mm or 5 degrees, red text "Drill bending", no advance.
 4d. Pass result always shows the true error in mm and degrees, also when assistMm forgave it.
 
-## Phase 5: result card
+## Phase 5: result card. Card and list WRITTEN, not yet tested. Levels not done
 Per case: both screws in, shots, attempts, time, worst error, roundness at the moment of drilling. Keep the last 20 cases in localStorage and show a simple list. No grades against other surgeons: no validated norms for this simulator.
 Levels: Easy (twist 0, hints on), Normal (twist up to 12, hints off).
 

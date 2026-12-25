@@ -7,6 +7,7 @@ import { DRR } from './drr.js';
 import { buildNail, holeView, circleHint, V } from './nail.js';
 import { DrillTask } from './drill.js';
 import { LegTurn } from './leg.js';
+import * as result from './result.js';
 
 const $ = id => document.getElementById(id);
 const TABLE = 0.92;
@@ -68,6 +69,7 @@ app.shoot = () => {
   const dir = v => v.clone().applyQuaternion(turn).multiplyScalar(p.radius * 1000);
   app.shots += app.live ? 0 : 1; app.seconds += app.live ? 0.2 : 0.5;
   app.lastView = app.nail.holes.map((_, i) => holeView(app.nail, i, toMM(p.src).toArray()));
+  if (carm.screen() === 'LAT') app.latView = app.lastView; // for the result card
   drr.shoot(p.screen, { src: toMM(p.src), det: toMM(p.det), U: dir(p.u), V: dir(p.v) },
     { cyl: allMetal().map(c => ({ ...c, a: new THREE.Vector3(...c.a), b: new THREE.Vector3(...c.b) })), box: [] },
     { label: carm.viewName(), angles: carm.angleText(), count: app.shots, seconds: app.seconds });
@@ -79,7 +81,7 @@ drr.onImage = view => { app.view = view; $('xray').getContext('2d').drawImage(dr
 app.newCase = (rot = (Math.random() * 2 - 1) * nailCfg.maxRotationDeg) => {
   leg.straight(); if (app.xr?.calib) app.xr.calib.msg = ''; // no old leg angle on the panel
   app.nail = buildNail(nailCfg, meta.canalCentreline, rot);
-  app.task = new DrillTask(app.nail, hu); app.err = '';
+  app.task = new DrillTask(app.nail, hu); app.err = ''; app.card = ''; app.latView = null; app.round = app.nail.holes.map(() => null);
   app.shots = 0; app.seconds = 0; app.t0 = performance.now(); app.msg = 'New case. The nail has a hidden twist.\nFind the perfect circle, then drill.';
   drr.setNail(app.nail);
   nailGroup.clear();
@@ -170,12 +172,19 @@ $('new').onclick = () => app.newCase();
 let drilling = false;
 $('hold').onpointerdown = () => { drilling = true; }; for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, () => { drilling = false; });
 $('back').onclick = () => { app.task.advance(-999); aimFromSliders(); app.msg = 'Drill pulled out.'; status(); };
-$('screw').onclick = () => { const s = app.task.placeScrew(); app.msg = s ? `Locking screw placed, ${s.length} mm.` : 'Drill through a nail hole and both cortices first.'; drawMetal(); app.shoot(); status(); }; // the drill comes back when a drill slider moves
+$('screw').onclick = () => { const s = app.task.placeScrew(); app.msg = s ? `Locking screw placed, ${s.length} mm.` : 'Drill through a nail hole and both cortices first.'; if (s) finish(); drawMetal(); app.shoot(); status(); }; // the drill comes back when a drill slider moves
+/** a screw in every hole: show the result card and save it, once per case */
+function finish() {
+  if (app.card || !result.finished(app.nail, app.task.screws)) return;
+  const r = result.record({ bone: SAW ? 'Sawbone' : 'CT', mr: renderer.xr.isPresenting, shots: app.shots, seconds: app.seconds, tries: app.task.attempts, time: (performance.now() - app.t0) / 1000, screws: app.task.screws, round: app.round });
+  result.draw($('cases'), result.save(r)); app.msg = result.card(r); [app.card, app.err] = result.shortCard(r);
+}
+result.draw($('cases'));
 /** true error of a finished hole, also when assistMm forgave it: furthest distance from the hole's centre line inside the nail, and angle */
 const trueError = d => Number.isFinite(d.off) ? `Error ${d.off.toFixed(1)} mm, ${d.angleDeg.toFixed(1)}°` : 'Error: not aimed at the nail';
 app.drillBy = mm => {
   const r = app.task.advance(mm); drawMetal();
-  if (r.event === 'locked') { app.msg = 'Drill locked in bone.'; app.err = ''; }
+  if (r.event === 'locked') { app.msg = 'Drill locked in bone.'; app.err = ''; const h = app.task.line.score.hole; app.round[h] = app.latView?.[h].roundness ?? null; }
   if (r.event === 'metal' || r.event === 'far-cortex') app.msg = `${app.task.done.text} ${app.err = trueError(app.task.done)}.${r.event === 'far-cortex' ? ` Screw length ${app.task.screwLength} mm.` : ''}`;
   if (r.event) status();
   return r;
@@ -266,7 +275,7 @@ async function setupMR() {
       else if (start && !s.hit && drillHand(s)) motor = true;
       if (!s || !drillHand(s) || xr.calib.uses(s)) return;
       if (out) { motor = false; app.task.advance(-999); drawMetal(); tell('Drill pulled out'); } // press the trigger again for a new hole
-      else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
+      else if (screw) { motor = false; const n = app.task.screws.length; $('screw').click(); const x = app.task.screws[n]; tell(x ? app.card || `Screw ${x.hole + 1} placed, ${x.length} mm` : 'Drill through both cortices first'); }
     };
     // the virtual drill follows the calibrated rod, without the hand shake; on bone its tip sticks to the cortex and only the angle follows; right grip held = it slides (js/steady.js).
     // Once drilling, the push of the rod along the line, from where the motor started, sets the depth.

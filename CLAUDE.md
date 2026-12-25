@@ -20,7 +20,7 @@ World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (
 
 # File map
 - nail.json: all nail, drill and screw sizes. The only place to change them.
-- index.html, js/main.js: phone/laptop page; `window.app` holds nail, task, carm, drr, shoot(), newCase(rot), drillBy(mm).
+- index.html: start page, two buttons. trainer.html, js/main.js: phone/laptop page (trainer.html?bone=sawbone = sawbone module, `SAW` in main.js); `window.app` holds nail, task, carm, drr, shoot(), newCase(rot), drillBy(mm).
 - js/nail.js: buildNail, holeView (roundness %), circleHint, scoreLine. Pure maths.
 - js/drill.js: DrillTask: aim(tip, dir), advance(mm) -> {load, event}, locked, placeScrew(), metal().
 - js/drr.js: X-ray from the CT; setNail(nail), shoot(screen, geom, metal, info), canvases.AP / .LAT.
@@ -30,4 +30,5 @@ World: metres, y up, table top 0.92 m. The `limb` group in js/main.js converts (
 - js/steady.js: Steady: smooth(tip, dir, dt) calms hand shake; touch(task) rests the drill tip on the bone and slides it with the hand (held, gap). Used by `app.follow`.
 - js/assets.js: loadAssets, makeHU.
 - Copied from hakak01/hip-fracture-vr, NOT connected yet: js/xr.js (enter/exit, controllers, place on table), js/panel.js (in-headset buttons), js/calib.js (rod-tip calibration), js/audio.js (drill sound), js/room.js.
+- sawbone/: digital twin (bone.glb, volume.gz, meta.json, same format as assets/ct), made by tools/build_sawbone.py from 3DModel.glb. Never edit by hand; SCALE and cortex are at the top of the script.
 - tools/build_assets.py: rebuilds assets/ct (already done).

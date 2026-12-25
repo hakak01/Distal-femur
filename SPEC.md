@@ -38,5 +38,12 @@ Test: touch the block. The virtual tip should sit on the bone within about 2 mm.
 Per case: both screws in, shots, attempts, time, worst error, roundness at the moment of drilling. Keep the last 20 cases in localStorage and show a simple list. No grades against other surgeons: no validated norms for this simulator.
 Levels: Easy (twist 0, hints on), Normal (twist up to 12, hints off).
 
+## Phase 6: sawbone module (owner OK, 25 Dec 2026)
+His real right distal femur sawbone and its Kiri scan (3DModel.glb) laid over each other. He touches the bone with the rod, he does NOT drill it.
+6.1 Start page and sawbone page. DONE.
+6.2 X-ray of the sawbone: tune the made-up cortex and marrow after he has seen it.
+6.3 Match in the headset instead of Block: 4 marks far apart (both epicondyles, front of the trochlea, lateral shaft near the cut end), shown as dots on the twin; he touches the same spots with the rod tip, the rig moves (never the limb), error in mm shown. Test error at the locking holes with a 5th touch near them, not only the fit error of the 4 marks. Optional later: slide the tip on the bone to refine.
+6.4 Touch only: the rod cannot go in, so depth grows with the trigger while the tip rests on the bone, not with the push.
+
 ## Known limits to state in the help text
 Tracking is not sub-millimetre with a rod, so assistMm (nail.json) forgives 1 mm. Thermocol does not copy drill slip on cortex. Old holes in the block guide the rod: shift the block or use a fresh face, then redo the 3 touches.

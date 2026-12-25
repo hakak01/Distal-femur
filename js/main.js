@@ -12,7 +12,8 @@ const $ = id => document.getElementById(id);
 const TABLE = 0.92;
 const app = window.app = { shots: 0, seconds: 0, live: false, hints: true, t0: 0, aim: { z: -65, y: 18, prox: 0, ant: 0 } };
 
-const { meta, nailCfg, gltf, volume } = await loadAssets().catch(e => { $('status').textContent = e.message; throw e; });
+const SAW = new URLSearchParams(location.search).get('bone') === 'sawbone'; // the start page picks the bone; sawbone/ is made by tools/build_sawbone.py
+const { meta, nailCfg, gltf, volume } = await loadAssets(SAW ? './sawbone/' : undefined).catch(e => { $('status').textContent = e.message; throw e; });
 const hu = makeHU(volume, meta.volume);
 
 // ---------- scene (metres; the limb group holds the mm patient frame) ----------
@@ -39,6 +40,7 @@ function setSkin(k) {
 }
 $('skin').onclick = () => setSkin({ off: 'faint', faint: 'solid', solid: 'off' }[app.skin]);
 setSkin('faint');
+if (SAW) { $('skin').hidden = true; $('title').textContent = 'Distal Locking Trainer: Sawbone'; $('source').textContent = 'Bone: Kiri scan of your sawbone; the cortex and marrow inside are made up.'; }
 const toMM = v => v.clone().applyMatrix4(limb.matrixWorld.clone().invert());
 const steel = new THREE.MeshStandardMaterial({ color: 0xaab4bc, roughness: 0.3, metalness: 0.7 });
 const metalGroup = new THREE.Group(), nailGroup = new THREE.Group(); limb.add(metalGroup, nailGroup);

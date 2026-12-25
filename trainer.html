@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Distal Locking Trainer</title>
+<script type="importmap">
+{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #10181d; color: #e6edf1; font: 16px/1.4 system-ui, sans-serif; }
+  main { max-width: 1100px; margin: auto; padding: 10px 14px 40px; display: grid; gap: 12px; }
+  h1 { font-size: 18px; margin: 4px 0; }
+  .views { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  #xray { width: 100%; aspect-ratio: 1; background: #000; border-radius: 8px; display: block; }
+  #view3d { position: relative; width: 100%; aspect-ratio: 4/3; background: #1b262d; border-radius: 8px; overflow: hidden; }
+  #view3d canvas { display: block; touch-action: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; padding: 10px 14px; border: 1px solid #3c505c; border-radius: 8px; background: #22313a; color: inherit; }
+  button.main { background: #2f6fb3; border-color: #2f6fb3; }
+  button[aria-pressed=true] { background: #3f5b36; border-color: #6c9a5c; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #ffd770; outline-offset: 2px; }
+  label.s { display: grid; grid-template-columns: 8.5em 1fr 4em; gap: 8px; align-items: center; min-height: 38px; }
+  label.s output { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: #7fb8ea; }
+  #status { min-height: 4.4em; background: #18232a; border-radius: 8px; padding: 10px 12px; white-space: pre-line; }
+  h2 { font-size: 15px; margin: 6px 0 2px; color: #a9c3d2; }
+  small { color: #93a7b3; }
+  @media (min-width: 800px) { .views { grid-template-columns: 1fr 1fr; } #view3d { aspect-ratio: 1; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Distal Locking Trainer</h1>
+  <div class="views"><canvas id="xray" width="512" height="512"></canvas><div id="view3d"></div></div>
+  <div class="row">
+    <button class="main" id="shoot">X-ray</button><button id="live" aria-pressed="false">Live</button>
+    <button id="ap">AP</button><button id="lat">Lateral</button><button id="mag">Zoom 1×</button><button id="inv" aria-pressed="false">Invert</button><button id="hints" aria-pressed="true">Hints</button><button id="skin">Skin: faint</button><button id="mr">Enter MR</button>
+  </div>
+  <div id="status" role="status">Loading…</div>
+  <div class="cols">
+    <section><h2>C-arm</h2><div id="carm"></div></section>
+    <section><h2>Drill</h2><div id="drill"></div>
+      <div class="row"><button id="hold">Hold to drill</button><button id="back">Pull out</button><button id="screw">Place screw</button><button id="new">New case</button></div>
+    </section>
+  </div>
+  <small>For personal practice only, not for patient care. <span id="source">CT: VSDFullBody 019, Fischer 2023, CC BY-NC-SA 4.0.</span> Nail sizes in nail.json are placeholders.</small>
+</main>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

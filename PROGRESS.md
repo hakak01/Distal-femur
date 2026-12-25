@@ -1,8 +1,7 @@
 # PROGRESS
 ## Done
 - Phase 1 core: data, X-ray, nail, drill scoring, phone page. Tested in desktop Chrome (not yet on a phone or Quest).
-- Phase 2a: "Enter MR" button on the page; in the headset see js/main.js `setupMR`. C-arm shown and skin hidden in MR. Not yet tested on a Quest.
-- Phase 2b: X-ray monitor in the headset (`app.monitor`: screen + button strip `app.panel`), moved with grip. Not yet tested on a Quest.
+- Phase 2a: "Enter MR" button on the page; in the headset see js/main.js `setupMR`. C-arm shown and skin hidden in MR. Not yet tested on a Quest. Phase 2b: X-ray monitor in the headset (`app.monitor`: screen + button strip `app.panel`), moved with grip. Not yet tested on a Quest.
 - Phase 2c: grab the blue ring (orbit, wig-wag) or blue bar (slide) with grip or trigger; left stick = fine wig-wag / orbit. In `setupMR`. He can move the C-arm on the Quest.
 - X-ray picture is now fixed to the detector (carm.js `projection`): no jump at 45° orbit; lateral shows hip up, front of thigh left. To be tested.
 - Phase 3a part 1: "Tip" button in the headset (`app.xr.calib`, js/calib.js): tip in a dent, trigger, rotate 5 s; saved at any error (over 2 mm marked HIGH); error stays on the button; yellow ball = tip. Not yet tested on a Quest.
@@ -17,14 +16,14 @@
 - Steady hand (js/steady.js, his request): shake is smoothed; within 4 mm of bone the drill tip rests on it (buzz, click, green edge round the X-ray, "ON BONE" on the panel), it slides along the bone with the hand (he did not want it stuck); shake under 1 mm is ignored, a tilt alone does not move it; lift 8 mm to free it. Depth = push from where the motor started. Checked by code only, not yet tested on a Quest.
 - C-arm grab (his request, js/carm.js `grabRing`, `dragTo`): second blue ring on the X-ray tube, which is on his side in the lateral. Near lateral: hand up/down = roll (orbit), hand to hip/foot = swing in the coronal plane (wig-wag), tilt stays. Near AP: roll and tilt. The calibrated rod hand cannot grab the tube, the left hand can. Not yet tested on a Quest.
 - Leg turn (his request, js/leg.js): two white balls on white lines, MR only: in front of the leg = rotation (60° each way), lateral side = abduction 30° / adduction 20° about the hip (hip taken 420 mm above the joint line). The C-arm and X-ray stay fixed in the room; the picture changes at the next X-ray or with Live. New case, Block and Exit MR put the leg straight. Off while the drill is in bone; the calibrated rod hand cannot grab them. Not yet tested on a Quest.
-
+- Phase 6 step 1 (SPEC.md): start page with two buttons; Sawbone page shows his scan (right femur, checked: not mirrored) with the nail inside. X-ray and drill already work on it with a first guess of cortex and marrow. Checked by script only, page not yet opened in a browser.
 ## Current step
 He tests the tube ring and the white balls first: Lateral, Live on, make both holes round with the C-arm, then with the leg. Then the sliding tip (if "Drill bending" comes too often in the air, ask him about wider limits than 3 mm / 5°), then Phase 3 and 4 on the Quest: Tip, Axis, Block, drill, feel, sound, bending text, error line.
-Next: Phase 5, result card (SPEC.md).
+Sawbone: he checks the page and the X-ray on the phone. Next: Phase 6 step 2 or 3, his choice; then Phase 5, result card.
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.
-- Sawbone module (his idea, second page beside the thermocol one; not started): scan = 3DModel.glb (root). Checked: one clean piece, 176k triangles, only the cut shaft end open; file units metres give about 76 mm across the condyles, 200 mm long. Needs from him: true width and length, side, drill or touch only, OK to the plan. The inside (cortex, marrow) must be made up for the X-ray.
+- Sawbone: true width across the condyles and length in mm (scan says 76.7 and about 200). If different, set SCALE in tools/build_sawbone.py and run it again.
 ## Known issues
 - The nail starts at the top of the scanned part, so its hip end is not shown.
 - A faint line across the nail on X-ray where two pieces join.

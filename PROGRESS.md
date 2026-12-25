@@ -24,6 +24,7 @@ Next: Phase 5, result card (SPEC.md).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.
+- Sawbone module (his idea, second page beside the thermocol one; not started): his Kiri scan as .glb in the repo root, true condyle width and length in mm (the scan has no real size), side, and drill or touch only. Next: check the scan, then a 3-line plan.
 
 ## Known issues
 - The nail starts at the top of the scanned part, so its hip end is not shown.

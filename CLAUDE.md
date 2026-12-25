@@ -5,7 +5,7 @@ Status is in PROGRESS.md. The plan is in SPEC.md: read ONLY the section of the c
 # Token rules
 - Do one step per session, then stop so he can test. No extra features, no refactoring.
 - Read only the files the step needs. Use grep and line ranges. Never print whole files.
-- Never read lib/, assets/, .glb, .gz or tools/build_assets.py.
+- Never read lib/, assets/, .gz or tools/build_assets.py. A .glb outside those folders (the sawbone scan) may be read by script; never print it.
 - Small edits only. For more than about 60 changed lines, give a 3-line plan and wait for OK.
 - Do not start sub-agents. Do not take screenshots unless he reports a visual fault.
 - Check with `node tools/test_nail.mjs` and `node --check` only; he tests on the phone or Quest.

@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "deny": ["Read(lib/**)", "Read(assets/**)", "Read(**/*.glb)", "Read(**/*.gz)", "Read(tools/build_assets.py)"]
+    "deny": ["Read(lib/**)", "Read(assets/**)", "Read(**/*.gz)", "Read(tools/build_assets.py)"]
   }
 }

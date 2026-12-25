@@ -24,8 +24,7 @@ Next: Phase 5, result card (SPEC.md).
 
 ## Waiting for owner
 - Real nail sizes for nail.json (diameter, tip-to-hole distances, hole, drill and screw sizes). Now placeholders.
-- Sawbone module (his idea, second page beside the thermocol one; not started): his Kiri scan as .glb in the repo root, true condyle width and length in mm (the scan has no real size), side, and drill or touch only. Next: check the scan, then a 3-line plan.
-
+- Sawbone module (his idea, second page beside the thermocol one; not started): scan = 3DModel.glb (root). Checked: one clean piece, 176k triangles, only the cut shaft end open; file units metres give about 76 mm across the condyles, 200 mm long. Needs from him: true width and length, side, drill or touch only, OK to the plan. The inside (cortex, marrow) must be made up for the X-ray.
 ## Known issues
 - The nail starts at the top of the scanned part, so its hip end is not shown.
 - A faint line across the nail on X-ray where two pieces join.

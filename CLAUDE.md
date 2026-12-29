@@ -9,7 +9,7 @@ Status is in PROGRESS.md. The plan is in SPEC.md: read ONLY the section of the c
 - Small edits only. For more than about 60 changed lines, give a 3-line plan and wait for OK.
 - Do not start sub-agents.
 - Accuracy comes first. Look at pictures and screenshots whenever they help, and check them with measurements.
-- Check with `node tools/test_nail.mjs` and `node --check` only; he tests on the phone or Quest.
+- Check with `node tools/test_nail.mjs` and `node --check`; he tests on the phone or Quest.
 - At the end: update PROGRESS.md (max 30 lines), commit, push to main, say "Pushed. Safe to /clear."
 
 # Do not change (tested)

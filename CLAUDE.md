@@ -7,7 +7,8 @@ Status is in PROGRESS.md. The plan is in SPEC.md: read ONLY the section of the c
 - Read only the files the step needs. Use grep and line ranges. Never print whole files.
 - Never read lib/, assets/, .gz or tools/build_assets.py. A .glb outside those folders (the sawbone scan) may be read by script; never print it.
 - Small edits only. For more than about 60 changed lines, give a 3-line plan and wait for OK.
-- Do not start sub-agents. Do not take screenshots unless he reports a visual fault.
+- Do not start sub-agents.
+- Accuracy comes first. Look at pictures and screenshots whenever they help, and check them with measurements.
 - Check with `node tools/test_nail.mjs` and `node --check` only; he tests on the phone or Quest.
 - At the end: update PROGRESS.md (max 30 lines), commit, push to main, say "Pushed. Safe to /clear."
 

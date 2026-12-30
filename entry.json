@@ -1,0 +1,12 @@
+{
+  "_note": "PLACEHOLDER sizes for the retrograde entry page, not a real product. Change them here only.",
+  "wireMm": 3.2,
+  "reamerMm": 13,
+  "reamDepthMm": 30,
+  "minWireDepthMm": 40,
+  "maxWireDepthMm": 100,
+  "nailBowRadiusMm": 1500,
+  "fractureAboveJointMm": 76,
+  "limits_note": "Colour limits chosen for practice, not validated. mm = entry point, deg = wire direction.",
+  "greenMm": 3, "greenDeg": 3, "amberMm": 6, "amberDeg": 5
+}

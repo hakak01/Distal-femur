@@ -5,7 +5,7 @@ Practise freehand "perfect circle" distal locking of an antegrade femoral nail: 
 
 ## Fixed choices
 Right femur, fracture already reduced, nail already in. Nail and C-arm are virtual. Physical props: a stiff rod (15 cm or shorter) on the right controller = drill; a thermocol block = the bone. Plain three.js + WebXR, no build step, GitHub Pages.
-Retrograde nailing will be a second page in this repo later. Do not prepare for it now.
+Retrograde nailing is a separate page: see ENTRY.md.
 
 ## Phase 1: core. DONE, tested
 X-ray with see-through nail holes, hidden nail twist, roundness %, hints, drill scoring, screw length, phone page.
